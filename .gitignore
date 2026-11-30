@@ -1,0 +1,20 @@
+# Yerel araç ayarları / local tool settings
+.claude/
+.vscode/
+.idea/
+
+# Gizli bilgiler — asla yükleme / secrets — never commit
+.env
+.env.*
+*.key
+*.pem
+
+# İşletim sistemi dosyaları / OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Bağımlılıklar ve geçici dosyalar / dependencies & temp
+node_modules/
+*.log
+*.tmp

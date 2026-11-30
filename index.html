@@ -1,0 +1,1870 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Royal Hold'em 3D</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#07070a;font-family:'Outfit','Segoe UI',system-ui,sans-serif;color:#eee}
+canvas{display:block}
+.hidden{display:none!important}
+button{font:inherit;cursor:pointer;border:1px solid #c9a45c;background:linear-gradient(#2b2418,#17130c);color:#f3e3bf;padding:8px 14px;border-radius:8px;transition:.15s}
+button:hover:not(:disabled){background:linear-gradient(#4a3c22,#2a2112);box-shadow:0 0 12px #c9a45c55}
+button:disabled{opacity:.4;cursor:not-allowed}
+.gold{color:#e8c66d}
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud>*{pointer-events:auto}
+#topbar{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:10px;align-items:flex-start;justify-content:space-between;pointer-events:none}
+#topbar>*{pointer-events:auto}
+#tinfo{background:#000a;border:1px solid #c9a45c55;border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.5}
+#pot{background:#000b;border:1px solid #c9a45c;border-radius:20px;padding:6px 18px;font-size:18px;font-weight:600;color:#e8c66d;font-family:'Cinzel',serif}
+.tbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.tbtns button{font-size:12px;padding:6px 10px}
+#me{position:absolute;left:12px;bottom:12px;background:#000b;border:1px solid #c9a45c66;border-radius:12px;padding:10px 14px;min-width:200px}
+#meStack{font-size:20px;font-weight:700;color:#e8c66d;font-family:'Cinzel',serif}
+#meHand{font-size:13px;color:#cfe;margin-top:3px}
+#meCards{font-size:22px;letter-spacing:2px}
+.red{color:#ff5a5a}
+#actions{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:#000c;border:1px solid #c9a45c;border-radius:14px;padding:10px 14px;display:flex;flex-direction:column;gap:8px;align-items:center;min-width:460px}
+#actions .row{display:flex;gap:8px;align-items:center}
+#actions .big{font-size:15px;padding:10px 18px;min-width:110px}
+#btnFold{border-color:#a33;background:linear-gradient(#3a1616,#1d0b0b)}
+#raiseVal{width:110px;text-align:center;font-weight:700;color:#e8c66d}
+input[type=range]{width:240px;accent-color:#c9a45c}
+#banner{position:absolute;top:22%;left:50%;transform:translateX(-50%);background:#000d;border:2px solid #e8c66d;border-radius:14px;padding:14px 28px;font-family:'Cinzel',serif;font-size:22px;color:#f6e2a8;text-align:center;pointer-events:none;box-shadow:0 0 40px #e8c66d44}
+#banner small{display:block;font-family:'Outfit',sans-serif;font-size:14px;color:#ddd;margin-top:4px}
+#labels{position:fixed;inset:0;pointer-events:none}
+.seat{position:absolute;transform:translate(-50%,-50%);background:#000c;border:1px solid #555;border-radius:10px;padding:4px 10px;font-size:12px;text-align:center;white-space:nowrap;transition:border-color .2s,opacity .2s}
+.seat b{display:block;font-size:13px}
+.seat .st{color:#e8c66d;font-weight:600}
+.seat .la{color:#9cf;font-size:11px;min-height:14px}
+.seat.active{border-color:#e8c66d;box-shadow:0 0 14px #e8c66d}
+.seat.folded{opacity:.45}
+.seat.win{border-color:#5f5;box-shadow:0 0 16px #5f5}
+.dchip{display:inline-block;background:#fff;color:#000;border-radius:50%;width:16px;height:16px;line-height:16px;font-size:10px;font-weight:700;margin-left:4px}
+/* lobby */
+.screen{position:fixed;inset:0;overflow:auto;background:radial-gradient(ellipse at center,#0008 0%,#000d 70%);padding:30px 4vw}
+.screen h1{font-family:'Cinzel',serif;font-size:44px;margin:0;color:#e8c66d;letter-spacing:4px;text-shadow:0 0 20px #c9a45c66}
+.head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+.bank{font-family:'Cinzel',serif;font-size:26px;color:#e8c66d}
+.casinos{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px}
+.casino{background:#120f0bcc;border:1px solid #c9a45c55;border-radius:16px;padding:16px;backdrop-filter:blur(4px)}
+.casino h2{margin:0 0 4px;font-family:'Cinzel',serif;color:#f3e3bf;display:flex;align-items:center;gap:10px}
+.sw{width:22px;height:22px;border-radius:50%;border:2px solid #c9a45c}
+.casino p{margin:0 0 12px;color:#aaa;font-size:13px}
+.tbl{display:flex;justify-content:space-between;align-items:center;background:#0007;border-radius:10px;padding:10px 12px;margin-top:8px;gap:8px}
+.tbl .n{font-weight:600}
+.tbl .d{font-size:12px;color:#bbb;line-height:1.5}
+.info{margin-top:22px;color:#aaa;font-size:13px;line-height:1.6;max-width:900px}
+.watches{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.watch{background:#120f0bcc;border:1px solid #c9a45c44;border-radius:16px;padding:12px;text-align:center}
+.watch.eq{border-color:#5f5;box-shadow:0 0 14px #5f53}
+.watch canvas{display:block;margin:0 auto 6px}
+.watch .nm{font-weight:600;color:#f3e3bf;min-height:40px}
+.watch .pr{color:#e8c66d;margin:4px 0 8px;font-family:'Cinzel',serif;font-size:18px}
+#modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center}
+#modal .box{background:#15110b;border:1px solid #c9a45c;border-radius:16px;padding:24px 30px;max-width:420px;text-align:center}
+#modal .box h3{font-family:'Cinzel',serif;color:#e8c66d;margin-top:0}
+#modal .btns{display:flex;gap:10px;justify-content:center;margin-top:16px}
+@media (max-width:900px){
+  #actions{min-width:0;width:calc(100vw - 20px);bottom:6px;padding:8px}
+  #actions .row{flex-wrap:wrap;justify-content:center}
+  #actions .big{min-width:0;padding:8px 12px}
+  input[type=range]{width:150px}
+  #me{bottom:auto;top:118px;left:auto;right:10px;padding:6px 10px;min-width:0}
+}
+#boardTxt{background:#000b;border-radius:10px;padding:2px 12px;font-size:22px;letter-spacing:3px;font-weight:600;min-height:0}
+#boardTxt:empty{display:none}
+#boardTxt span{background:#fbfaf6;color:#111;border-radius:5px;padding:0 5px;margin:0 2px}
+#boardTxt span.red{color:#c8102e}
+body{font-weight:400;letter-spacing:.2px}
+.screen h1{font-weight:900}
+.ic{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:18px;padding:5px 9px;min-width:54px;line-height:1.1;background:#000b;border-color:#c9a45c88}
+.ic small{font-size:10px;color:#cdb98a;letter-spacing:.3px}
+.ic.on{border-color:#5f5;box-shadow:0 0 10px #5f56}
+.tbtns{position:relative}
+#settings{position:absolute;top:58px;right:0;background:#0d0b08f2;border:1px solid #c9a45c;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:9px;font-size:13px;min-width:270px;z-index:5}
+#settings label{display:flex;gap:8px;align-items:center;cursor:pointer}
+#settings input{accent-color:#c9a45c;width:16px;height:16px}
+#settings .keys{font-size:11px;color:#998;border-top:1px solid #333;padding-top:8px}
+#btnSkip{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);font-size:15px;padding:10px 22px;border-radius:24px;background:#000c;border-color:#7fd08a;color:#d6ffd9}
+#tinfo{font-size:12px;line-height:1.45;padding:6px 10px}
+.langRow{display:flex;gap:6px;align-items:center}.langRow span{flex:1}
+.langBtn{padding:3px 10px;font-size:12px;border-radius:6px;opacity:.6}.langBtn.on{opacity:1;border-color:#5f5;color:#cfc}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Cinzel',serif;color:#e8c66d;font-size:22px;background:#07070a}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="loading">Yükleniyor… / Loading…</div>
+<div id="labels"></div>
+<div id="hud" class="hidden">
+  <div id="topbar">
+    <div id="tinfo"></div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px"><div id="pot">Pot: 0</div><div id="boardTxt"></div></div>
+    <div class="tbtns">
+      <button id="btnLean" class="ic" title="Masaya eğil, ortadaki kartlara yakından bak [B]">🔍<small>Masa</small></button>
+      <button id="btnPeek" class="ic" title="Elindeki kartları kaldır / bırak [Space]">🃏<small>Kartlar</small></button>
+      <button id="btnWatch" class="ic" title="Saatine bak [W]">⌚<small>Saat</small></button>
+      <button id="btnSet" class="ic" title="Ayarlar">⚙<small>Ayarlar</small></button>
+      <button id="btnLeave" class="ic" title="Masadan kalk">🚪<small>Kalk</small></button>
+      <div id="settings" class="hidden">
+        <div class="langRow"><span id="lblLang">Dil</span><button class="langBtn" data-lang="tr">TR</button><button class="langBtn" data-lang="en">EN</button></div>
+        <label><input type="checkbox" id="optSound"> <span id="lblSound">Ses efektleri</span></label>
+        <label><input type="checkbox" id="optMusic"> <span id="lblMusic">Müzik</span></label>
+        <label><input type="checkbox" id="optAutoSkip"> <span id="lblAutoSkip">Pas verince eli otomatik atla</span></label>
+        <label><input type="checkbox" id="optAutoFF"> <span id="lblAutoFF">Hamlemden sonra sırama kadar hızlan</span></label>
+        <div class="keys" id="keysTxt">B masa · Space kartlar · W saat · N atla · F/C/R pas/gör/yükselt</div>
+      </div>
+    </div>
+  </div>
+  <button id="btnSkip" class="hidden"></button>
+  <div id="me"><div style="font-size:12px;color:#aaa"><span id="meName">Sen</span> <span id="meD"></span></div><div id="meStack">0</div><div id="meCards"></div><div id="meHand"></div></div>
+  <div id="actions" class="hidden">
+    <div class="row">
+      <button id="pMin">Min</button><button id="pHalf">½ Pot</button><button id="pPot">Pot</button><button id="pAll">All-in</button>
+      <input type="range" id="raiseRange"><span id="raiseVal">0</span>
+    </div>
+    <div class="row">
+      <button class="big" id="btnFold">Pas [F]</button>
+      <button class="big" id="btnCall">Kontrol [C]</button>
+      <button class="big" id="btnRaise">Yükselt [R]</button>
+    </div>
+  </div>
+  <div id="banner" class="hidden"></div>
+</div>
+<div id="lobby" class="screen hidden"></div>
+<div id="market" class="screen hidden"></div>
+<div id="modal" class="hidden"><div class="box"></div></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+await Promise.race([Promise.all([document.fonts.load('700 40px Cinzel'), document.fonts.load('400 20px Outfit')]), new Promise(r => setTimeout(r, 2500))]);
+
+// ================= yardımcılar =================
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const fmt = n => Math.round(n).toLocaleString(LANG === 'en' ? 'en-US' : 'tr-TR');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const Q = (x, y, z, o = 'XYZ') => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, o));
+const rnd = Math.random;
+
+// Adil, kriptografik rastgele sayı (modulo sapması olmadan)
+function secureInt(n) {
+  const buf = new Uint32Array(1), lim = Math.floor(0x100000000 / n) * n;
+  let x; do { crypto.getRandomValues(buf); x = buf[0]; } while (x >= lim);
+  return x % n;
+}
+function shuffledDeck() {
+  const d = []; for (let i = 0; i < 52; i++) d.push(i);
+  for (let i = 51; i > 0; i--) { const j = secureInt(i + 1); [d[i], d[j]] = [d[j], d[i]]; } // Fisher-Yates
+  return d;
+}
+
+// ================= kayıt =================
+const SAVE_KEY = 'royal_holdem3d_v1';
+let save = (() => { try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { return null; } })()
+  || { bank: 1500, owned: ['diver_steel'], equipped: 'diver_steel', helps: 0, best: 1500, sound: true };
+function persist() { save.best = Math.max(save.best, save.bank); localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }
+
+// ================= veri =================
+const WATCHES = [
+  { id: 'diver_steel', name: 'Abyss Diver (Siyah / Çelik)', en: 'Abyss Diver (Black / Steel)', price: 0, metal: 0xd0d4da, metalCss: '#c9cdd3',
+    bezel: { type: 'dive', color: '#0d0d0f', text: '#dfe3e8' }, dial: { color: '#0b0b0c', style: 'diver', marker: '#f6f3e8', ring: '#c9cdd3', text: '#e8e8e8' },
+    hands: 0xeeeeee, band: { type: 'link', color: '#c9cdd3' }, date: true },
+  { id: 'field_titan', name: 'Mariner Field (Titanyum)', en: 'Mariner Field (Titanium)', price: 9500, metal: 0xa39c91, metalCss: '#a39c91',
+    bezel: { type: 'dive', color: '#4a3826', text: '#e9d6b2' }, dial: { color: '#5b432e', style: 'field', marker: '#ead3a5', ring: '#a39c91', text: '#e9d6b2' },
+    hands: 0xd9c7a0, band: { type: 'mesh', color: '#9a9388' } },
+  { id: 'wave_blue', name: 'Mariner Wave 300 (Mavi)', en: 'Mariner Wave 300 (Blue)', price: 6500, metal: 0xd0d4da, metalCss: '#c9cdd3',
+    bezel: { type: 'dive', color: '#173179', text: '#eef1f8' }, dial: { color: '#1e4194', style: 'wave', marker: '#f4f4f4', ring: '#c9cdd3', text: '#eef1f8' },
+    hands: 0xe8e8e8, band: { type: 'link', color: '#c9cdd3' }, date: true },
+  { id: 'chrono_panda', name: 'Circuit Chrono Panda', price: 28000, metal: 0xd0d4da, metalCss: '#c9cdd3',
+    bezel: { type: 'tachy', color: '#101010', text: '#f2f2f2' }, dial: { color: '#f4f3ef', style: 'chrono', sub: '#141414', subRing: '#c9cdd3', marker: '#2a2a2a', text: '#111', subText: '#eee' },
+    hands: 0x2a2a2a, band: { type: 'link', color: '#c9cdd3' } },
+  { id: 'diver_gold', name: 'Abyss Diver Altın', en: 'Abyss Diver Gold', price: 45000, metal: 0xe0b84e, metalCss: '#d9b44a',
+    bezel: { type: 'dive', color: '#0d0d0f', text: '#e9c65f' }, dial: { color: '#0c0c0d', style: 'diver', marker: '#f4efd9', ring: '#d9b44a', text: '#e3c160' },
+    hands: 0xe0b84e, band: { type: 'link', color: '#d9b44a' }, date: true },
+  { id: 'regent_gold', name: 'Regent Altın', en: 'Regent Gold', price: 70000, metal: 0xe0b84e, metalCss: '#d9b44a',
+    bezel: { type: 'fluted', color: '#d9b44a' }, dial: { color: '#dcc48e', style: 'regent', marker: '#9a7626', ring: '#b8912e', text: '#6b5420' },
+    hands: 0xb8912e, band: { type: 'president', color: '#d9b44a' }, date: true },
+  { id: 'chrono_rainbow', name: 'Circuit Chrono Rainbow', price: 300000, metal: 0xe8b090, metalCss: '#e3a98b',
+    bezel: { type: 'rainbow', color: '#e3a98b' }, dial: { color: '#0b0b0c', style: 'chrono', sub: '#cf9677', subRing: '#e3a98b', marker: '#ffffff', diamond: true, text: '#e3a98b', subText: '#2a1a12' },
+    hands: 0xe8b090, band: { type: 'link', color: '#e3a98b' } },
+];
+// kayıttaki saatler geçerli mi (eski sürümlerden kalan kimlikleri temizle)
+save.owned = [...new Set(['diver_steel', ...save.owned.filter(i => WATCHES.some(w => w.id === i))])];
+if (!save.owned.includes(save.equipped)) save.equipped = 'diver_steel';
+const CASINOS = [
+  { id: 'liman', name: 'Liman Kulübü', en: 'Harbor Club', descEn: 'A smoky, friendly harbor lounge. Opponents play loose and make mistakes.', desc: 'Dumanlı, samimi bir liman salonu. Rakipler gevşek ve hatalı oynar.', skill: 0.15,
+    theme: { felt: '#1d6b3c', rail: 0x3a2416, wall: '#2a1c14', floor: '#3b1f1a', back: '#8a1c1c', light: 0xffd2a0, accent: '#c9a45c' },
+    tables: [{ name: 'Acemi Masası', en: 'Rookie Table', sb: 5, bb: 10, buyin: 400, fee: 20 }, { name: 'Rıhtım Masası', en: 'Dockside Table', sb: 10, bb: 20, buyin: 800, fee: 40 }] },
+  { id: 'zumrut', name: 'Zümrüt Palas', en: 'Emerald Palace', descEn: 'An elegant hotel casino. Mid-level, more careful opponents.', desc: 'Şık bir otel kumarhanesi. Orta seviye, daha dikkatli rakipler.', skill: 0.4,
+    theme: { felt: '#0e5f5b', rail: 0x1c1c1c, wall: '#10211f', floor: '#0f2b2a', back: '#0e4d6b', light: 0xfff0d6, accent: '#7fd0b8' },
+    tables: [{ name: 'Yeşim Masası', en: 'Jade Table', sb: 25, bb: 50, buyin: 2000, fee: 100 }, { name: 'Zümrüt Masası', en: 'Emerald Table', sb: 50, bb: 100, buyin: 4000, fee: 200 }] },
+  { id: 'saray', name: 'Altın Saray', en: 'Golden Palace', descEn: 'Velvet and gold leaf. High stakes, thoughtful players.', desc: 'Kadife ve altın varak. Yüksek bahisler, bilinçli oyuncular.', skill: 0.65,
+    theme: { felt: '#7a1626', rail: 0x2a140c, wall: '#2b0d10', floor: '#3a0c14', back: '#1f1f6b', light: 0xffe0a0, accent: '#e8c66d' },
+    tables: [{ name: 'Kadife Masa', en: 'Velvet Table', sb: 100, bb: 200, buyin: 8000, fee: 400 }, { name: 'Sultan Masası', en: 'Sultan Table', sb: 250, bb: 500, buyin: 20000, fee: 1000 }] },
+  { id: 'riviera', name: 'Riviera Kraliyet', en: 'Royal Riviera', descEn: 'A legendary salon on the Mediterranean coast. Professional opponents.', desc: 'Akdeniz kıyısında efsanevi salon. Profesyonel rakipler.', skill: 0.88,
+    theme: { felt: '#173f7d', rail: 0x0d0d12, wall: '#0b1224', floor: '#121a33', back: '#6b1010', light: 0xe8f0ff, accent: '#b9c8ff' },
+    tables: [{ name: 'Marina Masası', en: 'Marina Table', sb: 500, bb: 1000, buyin: 40000, fee: 2000 }, { name: 'Kraliyet Masası', en: 'Royal Table', sb: 1000, bb: 2000, buyin: 100000, fee: 5000 }] },
+];
+const NAMES_M = ['Kemal', 'Burak', 'Murat', 'Can', 'Tolga', 'Hakan', 'Mert', 'Ozan', 'Barış', 'Emir', 'Kerem', 'Sinan', 'Arda', 'Volkan', 'Cem', 'Serkan'];
+const NAMES_F = ['Selin', 'Aylin', 'Ece', 'Zeynep', 'Ceren', 'Defne', 'Leyla', 'Nazlı', 'Pelin', 'İpek', 'Melis', 'Deniz'];
+
+// ================= dil (TR / EN) =================
+let LANG = save.lang === 'en' ? 'en' : 'tr';
+const RANK_TR = { 2: 'İkili', 3: 'Üçlü', 4: 'Dörtlü', 5: 'Beşli', 6: 'Altılı', 7: 'Yedili', 8: 'Sekizli', 9: 'Dokuzlu', 10: 'Onlu', 11: 'Vale', 12: 'Kız', 13: 'Papaz', 14: 'As' };
+const RANK_EN = { 2: 'Two', 3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six', 7: 'Seven', 8: 'Eight', 9: 'Nine', 10: 'Ten', 11: 'Jack', 12: 'Queen', 13: 'King', 14: 'Ace' };
+const RANKS_EN = { 2: 'Twos', 3: 'Threes', 4: 'Fours', 5: 'Fives', 6: 'Sixes', 7: 'Sevens', 8: 'Eights', 9: 'Nines', 10: 'Tens', 11: 'Jacks', 12: 'Queens', 13: 'Kings', 14: 'Aces' };
+const I18N = {
+  tr: {
+    loading: 'Yükleniyor…', you: 'Sen', thinking: 'düşünüyor…',
+    lean_t: 'Masaya eğil, ortadaki kartlara yakından bak [B]', lean_s: 'Masa',
+    peek_t: 'Elindeki kartları kaldır / bırak [Space]', peek_s: 'Kartlar',
+    watch_t: 'Saatine bak [W]', watch_s: 'Saat', set_t: 'Ayarlar', set_s: 'Ayarlar',
+    leave_t: 'Masadan kalk', leave_s: 'Kalk', leave_wait: 'El sonu', leave_banner: 'El bitince masadan kalkacaksın',
+    opt_sound: 'Ses efektleri', opt_music: 'Müzik', opt_autoskip: 'Pas verince eli otomatik atla', opt_autoff: 'Hamlemden sonra sırama kadar hızlan', opt_lang: 'Dil',
+    keys: 'B masa · Space kartlar · W saat · N atla · F/C/R pas/gör/yükselt',
+    b_fold: 'Pas [F]', b_check: 'Kontrol [C]', b_call: a => `Gör ${a} [C]`, b_callall: a => `All-in Gör ${a}`,
+    b_raise: (v, all, bet) => `${all ? 'ALL-IN' : bet ? 'Bahis' : 'Yükselt'} ${v} [R]`, p_half: '½ Pot',
+    a_fold: 'Pas', a_check: 'Kontrol', a_call: a => `Gör ${a}`, a_allin: a => `ALL-IN ${a}`, a_bet: a => `Bahis ${a}`, a_raise: a => `Yükselt → ${a}`, a_sb: a => `KB ${a}`, a_bb: a => `BB ${a}`,
+    sk_hand: '⏭  Eli Atla  [N]', sk_end: '⏩  Sonuca Atla  [N]', sk_me: '⏩  Sırama Atla  [N]',
+    pocket: r => 'Cep çifti — ' + RANK_TR[r], suited: 'Aynı renk', offsuit: 'Farklı renk', you_folded: 'Pas geçtin',
+    h0: (a) => 'Yüksek Kart — ' + RANK_TR[a], h1: (a) => 'Bir Çift — ' + RANK_TR[a], h2: (a, b) => `İki Çift — ${RANK_TR[a]} & ${RANK_TR[b]}`,
+    h3: (a) => 'Üçlü (Set) — ' + RANK_TR[a], h4: (a) => `Kent — ${RANK_TR[a]} yüksek`, h5: (a) => `Renk (Flush) — ${RANK_TR[a]} yüksek`,
+    h6: (a, b) => `Full House — ${RANK_TR[a]} / ${RANK_TR[b]}`, h7: (a) => 'Kare — ' + RANK_TR[a], h8: (a) => `Sıralı Renk — ${RANK_TR[a]} yüksek`, royal: 'ROYAL FLUSH!',
+    won_you: 'Potu sen aldın!', won_x: n => `${n} potu aldı`, all_folded: 'herkes pas geçti', main_pot: 'ana pot', side_pot: 'yan pot', you_win: 'Kazandın!', showdown: 'Showdown',
+    preparing: 'Masa hazırlanıyor…', welcome: f => `Hoş geldin! Giriş ücreti ${f} ödendi.`, blinds: 'Kör', bank: 'Kasa',
+    bust_t: 'Fişlerin bitti', bust_b: (b, k) => `Tekrar buy-in yapabilirsin (${b}, giriş ücreti alınmaz).<br>Kasa: ${k}`, rebuy: 'Tekrar Al', to_lobby: 'Lobiye Dön',
+    left_with: x => `Masadan ${x} ile kalktın.`,
+    lobby_sub: "No-Limit Texas Hold'em · 6 kişilik masalar", bank_x: x => `Kasa: ${x}`, best_x: x => `En yüksek: ${x}`, market_btn: '⌚ Saat Mağazası', reset_btn: 'Sıfırla',
+    broke: 'Paran en ucuz masaya bile yetmiyor.', help_btn: '500 destek kredisi al', help_added: '500 destek kredisi eklendi.', skill: 'Rakip seviyesi',
+    tbl_d: (sb, bb, bi, fee, pot) => `Kör ${sb}/${bb} · Buy-in ${bi}<br>Giriş ücreti ${fee} · Tipik pot ~${pot}`, sit: 'Otur', need: x => `${x} gerekli`,
+    info: `<b class="gold">Nasıl oynanır?</b> Masaya oturunca buy-in kadar fiş alırsın, giriş ücreti geri ödenmez. Masadan kalkınca kalan fişlerin kasana geri döner.
+  Kasan büyüdükçe daha pahalı kumarhanelerin masaları açılır. Her elde tek bir 52 kartlık deste, tarayıcının kriptografik rastgele sayı üreticisiyle (Fisher–Yates) karıştırılır.
+  Rakipler her kararda Monte Carlo ile elinin kazanma şansını hesaplar, pot oranlarına ve kendi kişiliğine (sıkı/gevşek, agresif, blöfçü) göre oynar. Üst kumarhanelerde daha az hata yaparlar.<br>
+  <b>Kısayollar:</b> F Pas · C Kontrol/Gör · R Yükselt · Space Kartlara bak · B Masaya eğil · W Saate bak · N Atla`,
+    reset_t: 'Sıfırla', reset_b: 'Tüm ilerleme ve saatler silinecek. Emin misin?', reset_yes: 'Evet, sıfırla', reset_no: 'Vazgeç',
+    mk_title: 'SAAT MAĞAZASI', mk_sub: 'Saat koleksiyonu · Aldığın saati sol bileğine tak', mk_back: '← Lobi', mk_eq: 'Takılı', mk_own: 'Sende', mk_onwrist: 'Bileğinde', mk_wear: 'Tak', mk_buy: 'Satın Al',
+  },
+  en: {
+    loading: 'Loading…', you: 'You', thinking: 'thinking…',
+    lean_t: 'Lean in and look at the board [B]', lean_s: 'Board',
+    peek_t: 'Lift / drop your hole cards [Space]', peek_s: 'Cards',
+    watch_t: 'Check your watch [W]', watch_s: 'Watch', set_t: 'Settings', set_s: 'Settings',
+    leave_t: 'Leave the table', leave_s: 'Leave', leave_wait: 'Hand end', leave_banner: "You'll leave after this hand",
+    opt_sound: 'Sound effects', opt_music: 'Music', opt_autoskip: 'Auto-skip the hand after I fold', opt_autoff: 'Fast-forward to my turn after I act', opt_lang: 'Language',
+    keys: 'B board · Space cards · W watch · N skip · F/C/R fold/call/raise',
+    b_fold: 'Fold [F]', b_check: 'Check [C]', b_call: a => `Call ${a} [C]`, b_callall: a => `Call All-in ${a}`,
+    b_raise: (v, all, bet) => `${all ? 'ALL-IN' : bet ? 'Bet' : 'Raise to'} ${v} [R]`, p_half: '½ Pot',
+    a_fold: 'Fold', a_check: 'Check', a_call: a => `Call ${a}`, a_allin: a => `ALL-IN ${a}`, a_bet: a => `Bet ${a}`, a_raise: a => `Raise to ${a}`, a_sb: a => `SB ${a}`, a_bb: a => `BB ${a}`,
+    sk_hand: '⏭  Skip Hand  [N]', sk_end: '⏩  Skip to Result  [N]', sk_me: '⏩  Skip to My Turn  [N]',
+    pocket: r => 'Pocket ' + RANKS_EN[r], suited: 'Suited', offsuit: 'Offsuit', you_folded: 'You folded',
+    h0: (a) => `High Card — ${RANK_EN[a]}`, h1: (a) => `Pair of ${RANKS_EN[a]}`, h2: (a, b) => `Two Pair — ${RANKS_EN[a]} & ${RANKS_EN[b]}`,
+    h3: (a) => `Three of a Kind — ${RANKS_EN[a]}`, h4: (a) => `Straight — ${RANK_EN[a]} high`, h5: (a) => `Flush — ${RANK_EN[a]} high`,
+    h6: (a, b) => `Full House — ${RANKS_EN[a]} over ${RANKS_EN[b]}`, h7: (a) => `Four of a Kind — ${RANKS_EN[a]}`, h8: (a) => `Straight Flush — ${RANK_EN[a]} high`, royal: 'ROYAL FLUSH!',
+    won_you: 'You won the pot!', won_x: n => `${n} wins the pot`, all_folded: 'everyone folded', main_pot: 'main pot', side_pot: 'side pot', you_win: 'You win!', showdown: 'Showdown',
+    preparing: 'Setting up the table…', welcome: f => `Welcome! Entry fee of ${f} paid.`, blinds: 'Blinds', bank: 'Bank',
+    bust_t: "You're out of chips", bust_b: (b, k) => `You can buy in again (${b}, no entry fee).<br>Bank: ${k}`, rebuy: 'Buy In Again', to_lobby: 'Back to Lobby',
+    left_with: x => `You left the table with ${x}.`,
+    lobby_sub: "No-Limit Texas Hold'em · 6-max tables", bank_x: x => `Bank: ${x}`, best_x: x => `Best: ${x}`, market_btn: '⌚ Watch Shop', reset_btn: 'Reset',
+    broke: "You can't afford even the cheapest table.", help_btn: 'Take 500 support credits', help_added: '500 support credits added.', skill: 'Opponent level',
+    tbl_d: (sb, bb, bi, fee, pot) => `Blinds ${sb}/${bb} · Buy-in ${bi}<br>Entry fee ${fee} · Typical pot ~${pot}`, sit: 'Sit', need: x => `Need ${x}`,
+    info: `<b class="gold">How to play</b> When you sit down you get chips equal to the buy-in; the entry fee is not refunded. When you leave, your remaining chips go back to your bank.
+  As your bank grows, tables at pricier casinos unlock. Every hand uses a single 52-card deck shuffled with the browser's cryptographic random number generator (Fisher–Yates).
+  Opponents estimate their winning chances with Monte Carlo simulation and play according to pot odds and their own personality (tight/loose, aggressive, bluffer). They make fewer mistakes at higher casinos.<br>
+  <b>Shortcuts:</b> F Fold · C Check/Call · R Raise · Space Look at cards · B Lean over the board · W Check watch · N Skip`,
+    reset_t: 'Reset', reset_b: 'All progress and watches will be deleted. Are you sure?', reset_yes: 'Yes, reset', reset_no: 'Cancel',
+    mk_title: 'WATCH SHOP', mk_sub: 'Watch collection · The watch you buy goes on your left wrist', mk_back: '← Lobby', mk_eq: 'Equipped', mk_own: 'Owned', mk_onwrist: 'On wrist', mk_wear: 'Wear', mk_buy: 'Buy',
+  },
+};
+function tr(k, ...a) { const v = I18N[LANG][k] ?? I18N.tr[k] ?? k; return typeof v === 'function' ? v(...a) : v; }
+const L_ = o => (LANG === 'en' && o.en) ? o.en : o.name;   // kumarhane/masa/saat adı
+const LD = o => (LANG === 'en' && o.descEn) ? o.descEn : o.desc;
+// hamle etiketleri dil değişince de doğru görünsün diye yapı olarak saklanır
+const actText = l => !l ? '' : typeof l === 'string' ? l : l.hand != null ? handDesc(l.hand) : tr('a_' + l.k, l.a != null ? fmt(l.a) : undefined);
+function applyStaticI18n() {
+  document.documentElement.lang = LANG;
+  const ic = (id, t, s) => { const b = $(id); b.title = tr(t); const sm = b.querySelector('small'); if (sm) sm.textContent = tr(s); };
+  ic('#btnLean', 'lean_t', 'lean_s'); ic('#btnPeek', 'peek_t', 'peek_s'); ic('#btnWatch', 'watch_t', 'watch_s'); ic('#btnSet', 'set_t', 'set_s');
+  if (!G.leaveReq) ic('#btnLeave', 'leave_t', 'leave_s');
+  for (const [id, k] of [['#lblSound', 'opt_sound'], ['#lblMusic', 'opt_music'], ['#lblAutoSkip', 'opt_autoskip'], ['#lblAutoFF', 'opt_autoff'], ['#lblLang', 'opt_lang'], ['#keysTxt', 'keys'], ['#meName', 'you'], ['#btnFold', 'b_fold'], ['#pHalf', 'p_half']]) { const e = $(id); if (e) e.textContent = tr(k); }
+  document.querySelectorAll('.langBtn').forEach(b => b.classList.toggle('on', b.dataset.lang === LANG));
+}
+function setLang(l) {
+  if (l === LANG) return; LANG = l; save.lang = l; persist();
+  applyStaticI18n(); equipWatch(save.equipped);
+  if (G.mode === 'game') { updateLabels(); updateFF(); setTinfo(); } else if (!$('#market').classList.contains('hidden')) showMarket(); else showLobby();
+}
+document.addEventListener('click', e => { const b = e.target.closest('.langBtn'); if (b) setLang(b.dataset.lang); });
+
+const SHIRTS = [0x2d3e6b, 0x6b2d2d, 0x2d6b45, 0x5a3d7a, 0x1d1d1d, 0x7a6a3d, 0x3d6b6b, 0x8a4a1d, 0x444444, 0x6b2d5a];
+const SKINS = [0xe0b090, 0xc99070, 0xa8714f, 0xf0c8a8, 0x8a5a3a];
+
+// ================= kart değerlendirme =================
+const RN = { 2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7', 8: '8', 9: '9', 10: '10', 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
+const RTR = { 2: 'İkili', 3: 'Üçlü', 4: 'Dörtlü', 5: 'Beşli', 6: 'Altılı', 7: 'Yedili', 8: 'Sekizli', 9: 'Dokuzlu', 10: 'Onlu', 11: 'Vale', 12: 'Kız', 13: 'Papaz', 14: 'As' };
+const SUITS = ['♠', '♥', '♦', '♣'];
+const rankOf = c => (c >> 2) + 2, suitOf = c => c & 3;
+const cardHtml = c => `<span class="${(suitOf(c) === 1 || suitOf(c) === 2) ? 'red' : ''}">${RN[rankOf(c)]}${SUITS[suitOf(c)]}</span>`;
+const B5 = 759375; // 15^5
+function enc(cat, ks) { let v = cat; for (let i = 0; i < 5; i++) v = v * 15 + (ks[i] || 0); return v; }
+function straightHigh(m) {
+  for (let h = 14; h >= 5; h--) if (((m >> (h - 4)) & 31) === 31) return h;
+  if ((m & (1 << 14)) && (m & 0b111100) === 0b111100) return 5;
+  return 0;
+}
+function evalHand(cs) {
+  const rc = new Int8Array(15), sc = [0, 0, 0, 0], sm = [0, 0, 0, 0]; let mask = 0;
+  for (const c of cs) { const r = (c >> 2) + 2, s = c & 3; rc[r]++; sc[s]++; mask |= 1 << r; sm[s] |= 1 << r; }
+  let fs = -1; for (let s = 0; s < 4; s++) if (sc[s] >= 5) fs = s;
+  if (fs >= 0) { const h = straightHigh(sm[fs]); if (h) return enc(8, [h]); }
+  let quad = 0; const trips = [], pairs = [];
+  for (let r = 14; r >= 2; r--) { if (rc[r] === 4) quad = r; else if (rc[r] === 3) trips.push(r); else if (rc[r] === 2) pairs.push(r); }
+  if (quad) { let k = 0; for (let r = 14; r >= 2; r--) if (r !== quad && rc[r]) { k = r; break; } return enc(7, [quad, k]); }
+  if (trips.length && (trips.length > 1 || pairs.length)) return enc(6, [trips[0], Math.max(trips[1] || 0, pairs[0] || 0)]);
+  if (fs >= 0) { const ks = []; for (let r = 14; r >= 2 && ks.length < 5; r--) if (sm[fs] & (1 << r)) ks.push(r); return enc(5, ks); }
+  const sh = straightHigh(mask); if (sh) return enc(4, [sh]);
+  if (trips.length) { const ks = [trips[0]]; for (let r = 14; r >= 2 && ks.length < 3; r--) if (rc[r] === 1) ks.push(r); return enc(3, ks); }
+  if (pairs.length >= 2) { let k = 0; for (let r = 14; r >= 2; r--) if (rc[r] && r !== pairs[0] && r !== pairs[1]) { k = r; break; } return enc(2, [pairs[0], pairs[1], k]); }
+  if (pairs.length === 1) { const ks = [pairs[0]]; for (let r = 14; r >= 2 && ks.length < 4; r--) if (rc[r] === 1) ks.push(r); return enc(1, ks); }
+  const ks = []; for (let r = 14; r >= 2 && ks.length < 5; r--) if (rc[r]) ks.push(r); return enc(0, ks);
+}
+function handDesc(score) {
+  const cat = Math.floor(score / B5), k1 = Math.floor(score / 50625) % 15, k2 = Math.floor(score / 3375) % 15;
+  if (cat === 8 && k1 === 14) return tr('royal');
+  return tr('h' + cat, k1, k2);
+}
+// Monte Carlo eşitlik (yapay zekâ için)
+function equity(hole, board, nOpp, iters) {
+  const used = new Uint8Array(52); for (const c of hole) used[c] = 1; for (const c of board) used[c] = 1;
+  const rest = []; for (let i = 0; i < 52; i++) if (!used[i]) rest.push(i);
+  const need = 5 - board.length, draw = need + nOpp * 2, n = rest.length; let score = 0;
+  const full = new Array(5), mine = new Array(7), opp = new Array(7);
+  for (let it = 0; it < iters; it++) {
+    for (let k = 0; k < draw; k++) { const j = k + Math.floor(Math.random() * (n - k)); const t = rest[k]; rest[k] = rest[j]; rest[j] = t; }
+    for (let i = 0; i < board.length; i++) full[i] = board[i];
+    for (let i = 0; i < need; i++) full[board.length + i] = rest[i];
+    mine[0] = hole[0]; mine[1] = hole[1]; for (let i = 0; i < 5; i++) { mine[i + 2] = full[i]; opp[i + 2] = full[i]; }
+    const my = evalHand(mine); let win = true, ties = 0;
+    for (let o = 0; o < nOpp; o++) {
+      opp[0] = rest[need + o * 2]; opp[1] = rest[need + o * 2 + 1];
+      const os = evalHand(opp); if (os > my) { win = false; break; } if (os === my) ties++;
+    }
+    if (win) score += 1 / (ties + 1);
+  }
+  return score / iters;
+}
+
+// ================= ses =================
+let actx = null;
+function noise(dur, freq, gain, delay = 0, type = 'bandpass') {
+  if (!save.sound) return;
+  try {
+    if (G.skip || G.ff) return;
+    actx = actx || new AudioContext();
+    const len = Math.floor(actx.sampleRate * dur), buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+    const src = actx.createBufferSource(); src.buffer = buf;
+    const f = actx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = 2;
+    const g = actx.createGain(); g.gain.value = gain;
+    src.connect(f).connect(g).connect(actx.destination); src.start(actx.currentTime + delay);
+  } catch (e) { }
+}
+const sndChip = () => { for (let i = 0; i < 3; i++) noise(0.03, 3500 + rnd() * 1500, 0.5, i * 0.045); };
+const sndCard = () => noise(0.09, 2500, 0.35, 0, 'highpass');
+
+// ================= müzik (prosedürel, WebAudio) =================
+// Her masanın kendi tonu, temposu ve akor dizisi var. Gerilim (t) masanın riskiyle artar;
+// elde büyük bahis / all-in olunca anlık olarak yükselir (boost).
+const PROGS = [
+  [[62, [0, 3, 7, 10, 14]], [67, [0, 4, 7, 10, 14]], [60, [0, 4, 7, 11, 14]], [69, [0, 4, 7, 10, 13]]],   // lounge: ii-V-I-VI
+  [[57, [0, 3, 7, 10, 14]], [62, [0, 4, 7, 10, 14]], [65, [0, 4, 7, 11, 14]], [64, [0, 4, 7, 10, 13]]],   // minör caz
+  [[60, [0, 3, 7, 11, 14]], [56, [0, 4, 7, 11]], [62, [0, 3, 6, 10]], [55, [0, 4, 7, 10, 13]]],            // noir
+  [[62, [0, 3, 7, 14]], [58, [0, 4, 7, 11]], [55, [0, 3, 7, 10]], [57, [0, 4, 7, 10, 13]]],                // gerilim
+];
+const TABLE_MUSIC = [
+  { t: 0.0, key: 0, tempo: 92 }, { t: 0.14, key: 3, tempo: 96 },
+  { t: 0.3, key: -2, tempo: 90 }, { t: 0.42, key: 5, tempo: 94 },
+  { t: 0.56, key: 1, tempo: 86 }, { t: 0.68, key: -3, tempo: 90 },
+  { t: 0.82, key: 4, tempo: 96 }, { t: 0.95, key: -1, tempo: 104 },
+];
+const Music = (() => {
+  let ctx = null, master = null, rev = null, nbuf = null, timer = null, next = 0, step = 0, bar = 0;
+  let cfg = { t: 0, key: 0, tempo: 84, vol: 0.6 }, boost = 0, enabled = save.music !== false;
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  function init() {
+    if (ctx) return true;
+    try { actx = actx || new AudioContext(); } catch (e) { return false; }
+    ctx = actx;
+    master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3;
+    master.disconnect(); master.connect(comp).connect(ctx.destination);
+    rev = ctx.createConvolver();
+    const len = ctx.sampleRate * 2.8, ir = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+    rev.buffer = ir; const rg = ctx.createGain(); rg.gain.value = 0.32; rev.connect(rg).connect(master);
+    nbuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const nd = nbuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    return true;
+  }
+  function out(node, send = 0.3) { node.connect(master); if (send) { const s = ctx.createGain(); s.gain.value = send; node.connect(s).connect(rev); } }
+  function env(g, t, a, peak, dur, rel = 0.15) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), t + a); g.gain.setValueAtTime(Math.max(peak, 0.0002), t + Math.max(a, dur * 0.3)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + rel); }
+  function osc(type, f, t, end, dest, det = 0) { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = det; o.connect(dest); o.start(t); o.stop(end); return o; }
+  function epiano(m, t, dur, vel) {
+    const g = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; g.connect(lp); out(lp, 0.4);
+    env(g, t, 0.006, vel, dur * 0.4, dur * 0.8);
+    osc('sine', mtof(m), t, t + dur * 1.3 + 0.2, g);
+    const g2 = ctx.createGain(); g2.gain.setValueAtTime(0.35, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.4); g2.connect(g);
+    osc('sine', mtof(m) * 4.01, t, t + 0.5, g2);
+  }
+  function bass(m, t, dur, vel) {
+    const g = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 650; g.connect(lp); out(lp, 0.08);
+    env(g, t, 0.01, vel, dur * 0.6, 0.12);
+    osc('triangle', mtof(m), t, t + dur + 0.2, g); osc('sine', mtof(m) / 2, t, t + dur + 0.2, g);
+  }
+  function noiseHit(t, dur, vel, type, f, send = 0.15) {
+    const s = ctx.createBufferSource(); s.buffer = nbuf; const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = 0.8;
+    const g = ctx.createGain(); g.gain.setValueAtTime(vel, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(fl).connect(g); out(g, send); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
+  }
+  function kick(t, vel) {
+    const g = ctx.createGain(); g.gain.setValueAtTime(vel, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35); out(g, 0.05);
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.18); o.connect(g); o.start(t); o.stop(t + 0.4);
+  }
+  function pad(notes, t, dur, vel, bright) {
+    const g = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 350 + bright * 1300; lp.Q.value = 0.7; g.connect(lp); out(lp, 0.6);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vel, t + dur * 0.35); g.gain.linearRampToValueAtTime(vel * 0.8, t + dur * 0.8); g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.6);
+    for (const m of notes) { osc('sawtooth', mtof(m), t, t + dur + 0.7, g, -7); osc('sawtooth', mtof(m), t, t + dur + 0.7, g, 7); }
+  }
+  function tremolo(notes, t, dur, vel) {
+    const g = ctx.createGain(), am = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200;
+    g.connect(am).connect(lp); out(lp, 0.7); am.gain.value = 0.5;
+    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 9; lg.gain.value = 0.5; lfo.connect(lg).connect(am.gain); lfo.start(t); lfo.stop(t + dur + 0.6);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vel, t + dur * 0.5); g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.5);
+    for (const m of notes) osc('sawtooth', mtof(m), t, t + dur + 0.6, g, (Math.random() - 0.5) * 12);
+  }
+  function vibe(m, t, vel) {
+    const g = ctx.createGain(), am = ctx.createGain(); g.connect(am); out(am, 0.6);
+    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 5.5; lg.gain.value = 0.3; am.gain.value = 0.7; lfo.connect(lg).connect(am.gain); lfo.start(t); lfo.stop(t + 1.8);
+    g.gain.setValueAtTime(vel, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+    osc('sine', mtof(m), t, t + 1.8, g); const g3 = ctx.createGain(); g3.gain.value = 0.15; g3.connect(g); osc('sine', mtof(m) * 3, t, t + 0.6, g3);
+  }
+  const voicing = (root, ints) => ints.map(i => { let n = root + i; while (n > 74) n -= 12; while (n < 53) n += 12; return n; }).sort((a, b) => a - b);
+  function playStep(s, t, spb) {
+    const T = clamp(cfg.t + boost, 0, 1), band = Math.min(3, Math.floor(T * 4)), prog = PROGS[Math.min(3, Math.floor(cfg.t * 4))];
+    const [r0, ints] = prog[bar % 4], root = r0 + cfg.key, notes = voicing(root, ints);
+    const nr = prog[(bar + 1) % 4][0] + cfg.key; let br = root; while (br > 47) br -= 12; while (br < 36) br += 12;
+    let nbr = nr; while (nbr > 47) nbr -= 12; while (nbr < 36) nbr += 12;
+    const sw = (s % 4 === 2) ? spb * 0.33 : 0, tt = t + sw;
+    const calm = 1 - T;
+    // davul: hi-hat & fırça
+    if (s % 4 === 0) noiseHit(t, 0.05, 0.035 + T * 0.02, 'highpass', 7500);
+    if (s % 4 === 2) noiseHit(tt, 0.04, 0.022, 'highpass', 8000);
+    if ((s === 4 || s === 12) && band < 3) noiseHit(t, 0.16, 0.05 * calm + 0.015, 'bandpass', 2800, 0.3);
+    if (band >= 2 && s % 2 === 1) noiseHit(t, 0.025, 0.012 * T, 'highpass', 9000);
+    // bas
+    if (band <= 1) {
+      if (s % 4 === 0) { const b = s / 4, line = [br, br + (ints[1] === 3 ? 3 : 4), br + 7, nbr + (Math.random() < 0.5 ? 1 : -1)]; bass(line[b], t, spb * 3.4, 0.16); }
+    } else if (s % 2 === 0) bass(br + ((s % 8 === 6) ? 12 : 0), t, spb * 1.5, 0.12 + T * 0.06);
+    // akorlar
+    if (band <= 2) {
+      if (s === 0) notes.forEach((n, k) => epiano(n, t + k * 0.012, spb * 5, 0.05 * (0.6 + calm * 0.6)));
+      if (s === 6) notes.slice(1).forEach(n => epiano(n, tt, spb * 2, 0.04 * (0.6 + calm * 0.6)));
+      if (s === 11 && Math.random() < 0.5) notes.slice(0, 3).forEach(n => epiano(n, t, spb * 2, 0.03));
+    } else {
+      const ost = [root - 12, root - 5, root, root - 5]; epiano(ost[s % 4] - (root > 60 ? 12 : 0), t, spb * 0.9, 0.035 + T * 0.02);
+    }
+    // vibrafon melodisi (sakin masalarda)
+    if (band <= 1 && s % 2 === 0 && Math.random() < 0.16 * (1.2 - T)) vibe(notes[Math.floor(Math.random() * notes.length)] + 12, tt, 0.05);
+    // pad & drone
+    if (s === 0 && T > 0.22) pad(notes.slice(0, 3), t, spb * 16, 0.012 + T * 0.03, T);
+    if (s === 0 && bar % 2 === 0 && T > 0.4) pad([br - 12, br - 5], t, spb * 32, 0.02 + T * 0.03, 0.1);
+    // kalp atışı
+    if (T > 0.55) { if (s === 0 || (T > 0.8 && s === 8)) kick(t, 0.25 + T * 0.35); if (s === 3 || (T > 0.8 && s === 11)) kick(t, 0.15 + T * 0.25); }
+    // tremolo yaylılar (en gergin anlar)
+    if (s === 0 && T > 0.7) tremolo([notes[notes.length - 1] + 12, notes[notes.length - 1] + 13, notes[1] + 12], t, spb * 16, 0.006 + (T - 0.7) * 0.03);
+  }
+  function tick() {
+    if (!ctx) return;
+    const spb = 60 / cfg.tempo / 4;
+    if (next < ctx.currentTime) next = ctx.currentTime + 0.05;
+    while (next < ctx.currentTime + 0.6) {
+      playStep(step, next, spb); next += spb; step = (step + 1) % 16; if (step === 0) bar++;
+      boost *= 0.985;
+    }
+  }
+  function fade() { if (!master) return; const v = enabled ? cfg.vol * 0.55 : 0; master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(v, ctx.currentTime, 0.6); }
+  return {
+    start() { if (!init()) return; if (ctx.state === 'suspended') ctx.resume(); if (!timer) { next = ctx.currentTime + 0.1; timer = setInterval(tick, 60); } fade(); },
+    table(idx) { const m = TABLE_MUSIC[idx] || TABLE_MUSIC[0]; cfg = { ...m, vol: 0.7 }; bar = 0; step = 0; boost = 0; fade(); },
+    lobby() { cfg = { t: 0.05, key: -5, tempo: 84, vol: 0.5 }; boost = 0; fade(); },
+    bump(v) { boost = Math.max(boost, v); },
+    calm() { boost *= 0.4; },
+    toggle() { enabled = !enabled; save.music = enabled; persist(); fade(); return enabled; },
+    get on() { return enabled; },
+  };
+})();
+Music.lobby();
+const kickMusic = () => Music.start();
+addEventListener('pointerdown', kickMusic); addEventListener('keydown', kickMusic);
+
+
+// ================= three.js sahnesi =================
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.28;
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.01, 80);
+const ANISO = renderer.capabilities.getMaxAnisotropy();
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+function canvasTex(w, h, draw, srgb = true) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; return t;
+}
+function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+const std = (o) => new THREE.MeshStandardMaterial(o);
+
+// ---------- masa geometrisi ----------
+const TA = 1.35, TB = 0.8, TOP = 0.78;
+const seatTheta = i => Math.PI / 2 + i * Math.PI / 3;
+const seatPt = (i, k, y = TOP) => { const t = seatTheta(i); return V(TA * k * Math.cos(t), y, TB * k * Math.sin(t)); };
+const tangent = i => { const t = seatTheta(i); return V(-TA * Math.sin(t), 0, TB * Math.cos(t)).normalize(); };
+const stackPos = i => i === 0 ? V(-0.36, TOP, 0.55) : seatPt(i, 0.8).add(tangent(i).multiplyScalar(0.15));
+const betPos = i => i === 0 ? V(0.02, TOP, 0.37) : seatPt(i, 0.52);
+const potPos = () => V(0, TOP, -0.2);
+const deckPos = () => V(0.3, TOP + 0.01, -0.32);
+
+function feltTexture(color, name) {
+  return canvasTex(1024, 1024, (ctx) => {
+    ctx.fillStyle = color; ctx.fillRect(0, 0, 1024, 1024);
+    for (let i = 0; i < 9000; i++) { ctx.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.05)'; ctx.fillRect(rnd() * 1024, rnd() * 1024, 2, 2); }
+    const g = ctx.createRadialGradient(512, 512, 100, 512, 512, 520); g.addColorStop(0, 'rgba(255,255,255,0.08)'); g.addColorStop(1, 'rgba(0,0,0,0.35)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 1024);
+    ctx.strokeStyle = 'rgba(255,240,200,0.28)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(512, 512, 512 * 0.62, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(512, 512, 512 * 0.6, 0, Math.PI * 2); ctx.stroke();
+    // yazı: dünya +x = tuval yukarı, dünya +z = tuval sağ
+    ctx.save(); ctx.translate(512 + 0.34 * 512, 512); ctx.rotate(-Math.PI / 2); ctx.scale(TB / TA, 1);
+    ctx.fillStyle = 'rgba(255,240,200,0.22)'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = 'bold 70px Cinzel'; ctx.fillText(name.toUpperCase(), 0, 0);
+    ctx.font = '30px Cinzel'; ctx.fillText("TEXAS HOLD'EM · NO LIMIT", 0, 62);
+    ctx.restore();
+  });
+}
+function makeTable(theme, name, detail = true) {
+  const g = new THREE.Group();
+  const felt = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.03, 72),
+    [std({ color: 0x111111 }), std({ map: feltTexture(theme.felt, name), roughness: 0.95 }), std({ color: 0x111111 })]);
+  felt.scale.set(TA, 1, TB); felt.position.y = TOP - 0.015; felt.receiveShadow = true; g.add(felt);
+  const pts = []; for (let i = 0; i < 128; i++) { const a = i / 128 * Math.PI * 2; pts.push(V((TA + 0.045) * Math.cos(a), TOP + 0.012, (TB + 0.045) * Math.sin(a))); }
+  const rail = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 160, 0.05, 14, true), std({ color: theme.rail, roughness: 0.45 }));
+  rail.castShadow = true; rail.receiveShadow = true; g.add(rail);
+  const wood = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.08, 72), std({ color: 0x4a2a14, roughness: 0.4, metalness: 0.1 }));
+  wood.scale.set(TA + 0.1, 1, TB + 0.1); wood.position.y = TOP - 0.05; g.add(wood);
+  const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.4, TOP - 0.08, 24), std({ color: 0x1a120c, roughness: 0.5 }));
+  ped.position.y = (TOP - 0.08) / 2; g.add(ped);
+  return g;
+}
+
+// ---------- oda ----------
+const roomG = new THREE.Group(); scene.add(roomG);
+const tableSlot = new THREE.Group(); scene.add(tableSlot);
+function clearGroup(g) { while (g.children.length) { const c = g.children.pop(); c.traverse(o => { if (o.geometry && !o.userData.shared) o.geometry.dispose(); }); } }
+function buildRoom(casino) {
+  clearGroup(roomG); clearGroup(tableSlot);
+  const th = casino.theme;
+  scene.background = new THREE.Color(th.wall).multiplyScalar(0.35);
+  scene.fog = new THREE.Fog(scene.background, 7, 16);
+  const carpet = canvasTex(256, 256, (ctx) => {
+    ctx.fillStyle = th.floor; ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = th.accent; ctx.globalAlpha = 0.25; ctx.lineWidth = 3;
+    for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(128, i * 64); ctx.lineTo(128 + 64, 32 + i * 64); ctx.lineTo(128, 64 + i * 64); ctx.lineTo(64, 32 + i * 64); ctx.closePath(); ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(0, 0, 40, 0, 7); ctx.arc(256, 256, 40, 0, 7); ctx.stroke();
+  });
+  carpet.wrapS = carpet.wrapT = THREE.RepeatWrapping; carpet.repeat.set(24, 24);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), std({ map: carpet, roughness: 1 }));
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; roomG.add(floor);
+  const wallTex = canvasTex(512, 256, (ctx) => {
+    ctx.fillStyle = th.wall; ctx.fillRect(0, 0, 512, 256);
+    ctx.strokeStyle = th.accent; ctx.globalAlpha = 0.35; ctx.lineWidth = 4;
+    for (let x = 0; x < 512; x += 128) { ctx.strokeRect(x + 14, 30, 100, 170); }
+    ctx.globalAlpha = 0.6; ctx.fillStyle = th.accent; ctx.fillRect(0, 220, 512, 6);
+  });
+  wallTex.wrapS = THREE.RepeatWrapping; wallTex.repeat.set(10, 1);
+  const wall = new THREE.Mesh(new THREE.CylinderGeometry(12, 12, 6, 64, 1, true), std({ map: wallTex, side: THREE.BackSide, roughness: 0.9 }));
+  wall.position.y = 3; roomG.add(wall);
+  const ceil = new THREE.Mesh(new THREE.CircleGeometry(12, 48), std({ color: 0x0a0908 })); ceil.rotation.x = Math.PI / 2; ceil.position.y = 5; roomG.add(ceil);
+
+  roomG.add(new THREE.HemisphereLight(0xfff0e0, 0x201810, 0.55));
+  const spot = new THREE.SpotLight(th.light, 40, 0, 0.75, 0.55, 2);
+  spot.position.set(0, 2.7, 0.15); spot.target.position.set(0, TOP, 0.1);
+  spot.castShadow = true; spot.shadow.mapSize.set(1536, 1536); spot.shadow.bias = -0.0004; spot.shadow.normalBias = 0.01;
+  roomG.add(spot, spot.target);
+  const fill = new THREE.PointLight(th.light, 2.5, 6, 2); fill.position.set(0, 1.9, 1.6); roomG.add(fill);
+  // masa üstü lamba
+  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.6, 0.25, 32, 1, true), std({ color: 0x0d2a1a, side: THREE.DoubleSide, roughness: 0.5, metalness: 0.3 }));
+  shade.material.color.set(th.felt).multiplyScalar(0.6); shade.position.set(0, 2.75, 0); roomG.add(shade);
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(0.55, 32), new THREE.MeshBasicMaterial({ color: th.light }));
+  glow.rotation.x = Math.PI / 2; glow.position.set(0, 2.66, 0); roomG.add(glow);
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 2.2), std({ color: 0x222222 })); rod.position.set(0, 3.95, 0); roomG.add(rod);
+
+  // dekor masaları
+  const decoPos = [[-4.6, -3.4], [4.6, -3.4], [-5.2, 2.6], [5.2, 2.6], [0, -6.2]];
+  for (const [x, z] of decoPos) {
+    const t = makeTable(th, casino.en, false); t.position.set(x, 0, z); t.rotation.y = Math.atan2(x, z); roomG.add(t);
+    const l = new THREE.PointLight(th.light, 6, 5, 2); l.position.set(x, 2.4, z); roomG.add(l);
+    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.5, 0.2, 20, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(th.light).multiplyScalar(0.8), side: THREE.DoubleSide }));
+    s.position.set(x, 2.6, z); roomG.add(s);
+  }
+  // slot makineleri
+  for (let i = 0; i < 14; i++) {
+    const a = Math.PI * 0.62 + i / 13 * Math.PI * 0.76, R = 10.6;
+    const m = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.9, 0.7), std({ color: 0x1a1a22, metalness: 0.6, roughness: 0.4 }));
+    body.position.y = 0.95; m.add(body);
+    const hue = (i * 47) % 360;
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.5), new THREE.MeshBasicMaterial({
+      map: canvasTex(128, 110, (ctx) => {
+        ctx.fillStyle = `hsl(${hue},70%,22%)`; ctx.fillRect(0, 0, 128, 110);
+        ctx.fillStyle = `hsl(${hue},90%,65%)`; ctx.font = 'bold 34px Cinzel'; ctx.textAlign = 'center'; ctx.fillText(['777', 'BAR', '♦♦♦', '★★★'][i % 4], 64, 70);
+      })
+    }));
+    scr.position.set(0, 1.3, 0.351); m.add(scr);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.18, 0.72), new THREE.MeshBasicMaterial({ color: new THREE.Color(`hsl(${hue},90%,55%)`) }));
+    top.position.y = 1.98; m.add(top);
+    m.position.set(Math.sin(a) * R, 0, Math.cos(a) * R); m.lookAt(0, 0, 0); roomG.add(m);
+  }
+  tableSlot.add(makeTable(th, casino.en));
+  backTexCache = null;
+}
+
+// ---------- kartlar ----------
+const CW = 0.064, CH = 0.09;
+const cardGeoF = new THREE.PlaneGeometry(CW, CH).rotateX(-Math.PI / 2).translate(0, 0.0007, 0);
+const cardGeoB = new THREE.PlaneGeometry(CW, CH).rotateX(Math.PI / 2).translate(0, -0.0007, 0);
+const cardGeoE = new THREE.BoxGeometry(CW * 0.97, 0.0012, CH * 0.97);
+const frontMats = new Map();
+let backTexCache = null, backColor = '#8a1c1c';
+function frontMat(c) {
+  if (frontMats.has(c)) return frontMats.get(c);
+  // "jumbo index" tasarım: büyük, kalın, yüksek kontrast — masadan bile okunur
+  const r = rankOf(c), s = suitOf(c), red = s === 1 || s === 2, col = red ? '#e0001b' : '#000000';
+  const W = 512, H = 716, F = "'Outfit', 'Segoe UI', Arial, sans-serif";
+  const tex = canvasTex(W, H, (ctx) => {
+    ctx.clearRect(0, 0, W, H); rr(ctx, 3, 3, W - 6, H - 6, 44); ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.strokeStyle = '#9a9a9a'; ctx.lineWidth = 4; ctx.stroke();
+    ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const rk = RN[r], wide = rk.length > 1;
+    const corner = () => { ctx.font = `800 ${wide ? 92 : 112}px ${F}`; ctx.fillText(rk, 74, 84); ctx.font = `90px ${F}`; ctx.fillText(SUITS[s], 74, 190); };
+    corner(); ctx.save(); ctx.translate(W, H); ctx.rotate(Math.PI); corner(); ctx.restore();
+    if (r >= 11 && r <= 13) { ctx.lineWidth = 8; ctx.strokeStyle = col; rr(ctx, 150, 120, 212, 476, 20); ctx.fillStyle = red ? '#ffe8ea' : '#e9eef8'; ctx.fill(); ctx.stroke(); ctx.fillStyle = col; }
+    ctx.font = `800 ${wide ? 230 : 280}px ${F}`; ctx.fillText(rk, W / 2 + 6, 280);
+    ctx.font = `240px ${F}`; ctx.fillText(SUITS[s], W / 2 + 6, 520);
+  });
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  const m = std({ map: tex, roughness: 0.7, alphaTest: 0.5, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.42 }); frontMats.set(c, m); return m;
+}
+function backMat() {
+  if (backTexCache) return backTexCache;
+  const tex = canvasTex(256, 360, (ctx) => {
+    ctx.clearRect(0, 0, 256, 360); rr(ctx, 2, 2, 252, 356, 22); ctx.fillStyle = '#fbfaf6'; ctx.fill();
+    rr(ctx, 16, 16, 224, 328, 14); ctx.fillStyle = backColor; ctx.fill(); ctx.save(); ctx.clip();
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 3;
+    for (let i = -400; i < 400; i += 22) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + 360, 360); ctx.stroke(); ctx.beginPath(); ctx.moveTo(i + 360, 0); ctx.lineTo(i, 360); ctx.stroke(); }
+    ctx.restore(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; rr(ctx, 26, 26, 204, 308, 10); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(128, 180, 34, 0, 7); ctx.fill(); ctx.fillStyle = backColor; ctx.font = 'bold 40px Cinzel'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('♠', 128, 182);
+  });
+  backTexCache = std({ map: tex, roughness: 0.6, alphaTest: 0.5, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.18 }); return backTexCache;
+}
+const edgeMat = std({ color: 0xf2f0e8, roughness: 0.6 });
+function makeCard(c) {
+  const g = new THREE.Group();
+  const f = new THREE.Mesh(cardGeoF, frontMat(c)), b = new THREE.Mesh(cardGeoB, backMat()), e = new THREE.Mesh(cardGeoE, edgeMat);
+  f.castShadow = b.castShadow = true; g.add(f, b, e); return g;
+}
+
+// ---------- fişler ----------
+const CHIP_R = 0.021, CHIP_H = 0.0065;
+const DENOMS = [[25000, '#7fd3e8'], [5000, '#e8862a'], [1000, '#e9c542'], [500, '#7a3fa8'], [100, '#1b1b1b'], [25, '#1f8a3c'], [5, '#c0262d'], [1, '#e9e9e9']];
+const chipGeo = new THREE.CylinderGeometry(CHIP_R, CHIP_R, CHIP_H, 28);
+const chipMats = {};
+function chipMat(v, col) {
+  if (chipMats[v]) return chipMats[v];
+  const dark = v === 100;
+  const side = canvasTex(256, 16, (ctx) => { ctx.fillStyle = col; ctx.fillRect(0, 0, 256, 16); ctx.fillStyle = dark ? '#ddd' : '#fff'; for (let i = 0; i < 6; i++) ctx.fillRect(i * 256 / 6 + 8, 0, 18, 16); });
+  const top = canvasTex(128, 128, (ctx) => {
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(64, 64, 64, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; for (let i = 0; i < 6; i++) { ctx.save(); ctx.translate(64, 64); ctx.rotate(i * Math.PI / 3); ctx.fillRect(-8, -64, 16, 18); ctx.restore(); }
+    ctx.strokeStyle = dark ? '#ccc' : 'rgba(255,255,255,0.8)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(64, 64, 38, 0, 7); ctx.stroke();
+    ctx.fillStyle = (v === 1 || v === 1000 || v === 25000) ? '#222' : '#fff'; ctx.font = 'bold 26px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(v >= 1000 ? (v / 1000) + 'K' : v, 64, 66);
+  });
+  const ms = std({ map: side, roughness: 0.5 }), mt = std({ map: top, roughness: 0.45 });
+  chipMats[v] = [ms, mt, mt]; return chipMats[v];
+}
+function chipPile(amount) {
+  const g = new THREE.Group(); let rem = Math.round(amount); const cols = [];
+  for (const [v, col] of DENOMS) { let n = Math.floor(rem / v); rem -= n * v; while (n > 0) { const k = Math.min(n, 10); cols.push([v, col, k]); n -= k; } }
+  const use = cols.slice(0, 15), per = 4;
+  use.forEach(([v, col, k], i) => {
+    const row = Math.floor(i / per), cc = i % per, inRow = Math.min(per, use.length - row * per);
+    const x = (cc - (inRow - 1) / 2) * CHIP_R * 2.15, z = row * CHIP_R * 2.1;
+    for (let j = 0; j < k; j++) {
+      const m = new THREE.Mesh(chipGeo, chipMat(v, col)); m.userData.shared = true;
+      m.position.set(x + (rnd() - 0.5) * 0.002, j * CHIP_H + CHIP_H / 2, z + (rnd() - 0.5) * 0.002);
+      m.rotation.y = rnd() * 6; m.castShadow = true; m.receiveShadow = true; g.add(m);
+    }
+  });
+  return g;
+}
+const piles = {};
+function setPile(key, amt, pos) {
+  const e = piles[key]; if (e && e.amt === amt) return;
+  if (e) scene.remove(e.g);
+  if (amt > 0) { const g = chipPile(amt); g.position.copy(pos); scene.add(g); piles[key] = { amt, g }; } else delete piles[key];
+}
+function clearPiles() { for (const k in piles) { scene.remove(piles[k].g); delete piles[k]; } }
+
+// ---------- krupiye düğmesi ----------
+const dealerBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.01, 28), [std({ color: 0xeeeeee }), std({
+  map: canvasTex(128, 128, (ctx) => { ctx.fillStyle = '#f4f4f4'; ctx.beginPath(); ctx.arc(64, 64, 64, 0, 7); ctx.fill(); ctx.fillStyle = '#111'; ctx.font = 'bold 70px Cinzel'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('D', 64, 68); })
+}), std({ color: 0xeeeeee })]);
+dealerBtn.castShadow = true; dealerBtn.visible = false; scene.add(dealerBtn);
+
+// ---------- rakip avatarları ----------
+const avatars = [];
+const UPY = V(0, 1, 0);
+function limb(a, b, r, mat, r2) {
+  const d = b.clone().sub(a), len = d.length();
+  const geo = r2 ? new THREE.CylinderGeometry(r2, r, len, 14) : new THREE.CapsuleGeometry(r, Math.max(0.001, len), 6, 14);
+  const m = new THREE.Mesh(geo, mat); m.position.copy(a).add(b).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(UPY, d.normalize()); return m;
+}
+const physSkin = (c) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.52, sheen: 0.5, sheenColor: new THREE.Color(0xff9a80), sheenRoughness: 0.6 });
+const fabric = (c, r = 0.75) => new THREE.MeshPhysicalMaterial({ color: c, roughness: r, sheen: 0.8, sheenColor: new THREE.Color(c).lerp(new THREE.Color(0xffffff), 0.35), sheenRoughness: 0.5 });
+function randomLook() {
+  const fem = rnd() < 0.42;
+  return {
+    fem, hair: fem ? ['long', 'bun', 'long', 'bob'][Math.floor(rnd() * 4)] : ['short', 'slick', 'bald', 'short', 'curly'][Math.floor(rnd() * 5)],
+    hairColor: [0x1a120c, 0x3a2412, 0x0c0c0c, 0x6a4a2a, 0x8a6a3a, 0x9a9a9a][Math.floor(rnd() * 6)],
+    eye: [0x4a2e1a, 0x2a4a6a, 0x3a5a2a, 0x1a1a1a][Math.floor(rnd() * 4)],
+    shirt: [0xf4f2ec, 0xe8eef6, 0x111111, 0xf0e6d8][Math.floor(rnd() * 4)],
+    tie: !fem && rnd() < 0.7, tieColor: [0x7a1020, 0x10204a, 0x1a1a1a, 0x6a5010][Math.floor(rnd() * 4)],
+    glasses: rnd() < 0.22, hat: !fem && rnd() < 0.18, beard: !fem && rnd() < 0.35,
+    chair: [0x5a0f14, 0x1a1a1a, 0x2a1a10, 0x10303a][Math.floor(rnd() * 4)],
+  };
+}
+// Yön vektöründen (birim küre) kafa yüzeyine: yüz hatlarını gauss tümsek/çukurlarıyla şekillendirir
+const gs = (a, s) => Math.exp(-(a * a) / (s * s));
+function dirXY(x, y) { return V(x, y, Math.sqrt(Math.max(0, 1 - x * x - y * y))); }
+function headSurf(d, fem) {
+  const R = 0.1, x = d.x, y = d.y, z = d.z;
+  let px = x * (fem ? 0.85 : 0.88) * R, py = y * 1.08 * R, pz = z * R;
+  if (z < 0) pz *= 1.08;
+  if (y < 0) { const k = Math.pow(-y, 1.4); px *= 1 - (fem ? 0.36 : 0.27) * k; py *= 1 + 0.1 * k; if (z > 0) pz += 0.01 * k * z; }
+  if (z > 0.35) {
+    const f = Math.min(1, (z - 0.35) / 0.45);
+    pz -= 0.012 * f * gs(x, 0.9) * 0.4;                                     // yüzü hafif düzleştir
+    pz += (fem ? 0.003 : 0.006) * gs(y - 0.3, 0.07) * gs(x, 0.5) * f;      // kaş kemiği
+    for (const sx of [-1, 1]) {
+      pz -= 0.0045 * gs(x - sx * 0.33, 0.12) * gs(y - 0.14, 0.08) * f;      // göz çukuru
+      pz += 0.0045 * gs(x - sx * 0.43, 0.12) * gs(y + 0.04, 0.09) * f;     // elmacık
+      pz += 0.004 * gs(x - sx * 0.085, 0.035) * gs(y + 0.135, 0.035) * f;  // burun kanadı
+      py -= 0.002 * gs(x - sx * 0.22, 0.08) * gs(y + 0.33, 0.04) * f;      // ağız köşesi
+    }
+    const nb = gs(x, fem ? 0.055 : 0.065) * f;
+    pz += nb * ((fem ? 0.017 : 0.021) * gs(y + 0.03, 0.13) * (y < 0.22 ? 1 : gs(y - 0.22, 0.06)) + 0.009 * gs(y + 0.12, 0.05)); // burun sırtı + uç
+    pz -= 0.004 * gs(x, 0.03) * gs(y + 0.2, 0.025) * f;                    // burun altı (philtrum)
+    pz += 0.006 * gs(x, 0.16) * gs(y + 0.33, 0.06) * f;                    // dudak çıkıntısı
+    pz += (fem ? 0.004 : 0.008) * gs(x, 0.17) * gs(y + 0.57, 0.1) * f;     // çene ucu
+  }
+  return V(px, py, pz);
+}
+function shapedSphere(k, thetaStart, thetaLen, phiStart, phiLen, fem, ws = 64, hs = 48, rotX = 0) {
+  const g = new THREE.SphereGeometry(1, ws, hs, phiStart, phiLen, thetaStart, thetaLen);
+  if (rotX) g.rotateX(rotX);
+  const p = g.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); const s = headSurf(v, fem).multiplyScalar(k); p.setXYZ(i, s.x, s.y, s.z); }
+  g.computeVertexNormals(); return g;
+}
+function makeAvatar(p) {
+  const L = p.look, g = new THREE.Group(), parts = {};
+  const jacket = fabric(p.color), skin = physSkin(p.skin), shirtM = fabric(L.shirt, 0.6), hairM = fabric(L.hairColor, 0.55);
+  const trouser = fabric(0x15151a), shoeM = std({ color: 0x0a0a0a, roughness: 0.3, metalness: 0.2 });
+  const chrome = std({ color: 0xcccccc, metalness: 1, roughness: 0.2, envMapIntensity: 2 });
+  // sandalye
+  const leather = new THREE.MeshPhysicalMaterial({ color: L.chair, roughness: 0.4, clearcoat: 0.4, clearcoatRoughness: 0.4 });
+  const seat = new THREE.Mesh(new RoundedBoxGeometry(0.54, 0.11, 0.5, 4, 0.045), leather); seat.position.set(0, 0.5, -0.06); g.add(seat);
+  const back = new THREE.Mesh(new RoundedBoxGeometry(0.56, 0.82, 0.13, 4, 0.06), leather); back.position.set(0, 0.97, -0.33); back.rotation.x = -0.12; g.add(back);
+  for (let k = 0; k < 3; k++) for (let j = 0; j < 3; j++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), chrome); b.position.set((j - 1) * 0.15, 0.8 + k * 0.17, -0.26 + k * 0.02); g.add(b); }
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.44, 12), chrome); post.position.set(0, 0.24, -0.06); g.add(post);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.28, 0.03, 24), chrome); base.position.set(0, 0.015, -0.06); g.add(base);
+  // bacaklar
+  for (const sx of [-1, 1]) {
+    g.add(limb(V(sx * 0.1, 0.6, -0.05), V(sx * 0.11, 0.6, 0.3), 0.075, trouser));
+    g.add(limb(V(sx * 0.11, 0.58, 0.32), V(sx * 0.11, 0.1, 0.36), 0.058, trouser));
+    const shoe = new THREE.Mesh(new RoundedBoxGeometry(0.1, 0.07, 0.24, 3, 0.03), shoeM); shoe.position.set(sx * 0.11, 0.04, 0.42); g.add(shoe);
+  }
+  // gövde
+  const body = new THREE.Group(); body.position.y = 0.56; g.add(body); parts.body = body;
+  const prof = L.fem
+    ? [[0.001, 0], [0.14, 0], [0.15, 0.06], [0.135, 0.16], [0.165, 0.3], [0.165, 0.4], [0.11, 0.47], [0.05, 0.5], [0.001, 0.5]]
+    : [[0.001, 0], [0.155, 0], [0.165, 0.08], [0.178, 0.22], [0.195, 0.34], [0.19, 0.42], [0.125, 0.47], [0.06, 0.5], [0.001, 0.5]];
+  const pts = prof.map(([r, y]) => new THREE.Vector2(r, y));
+  const torsoJ = new THREE.Mesh(new THREE.LatheGeometry(pts, 32, 0.32, Math.PI * 2 - 0.64), jacket); torsoJ.material.side = THREE.DoubleSide;
+  torsoJ.scale.z = 0.62; body.add(torsoJ);
+  const torsoS = new THREE.Mesh(new THREE.LatheGeometry(pts.map(v => new THREE.Vector2(v.x * 0.96, v.y)), 24), shirtM); torsoS.scale.z = 0.62; body.add(torsoS);
+  // yaka (ceket revers)
+  for (const sx of [-1, 1]) {
+    const lap = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.2, 0.012), jacket); lap.position.set(sx * 0.05, 0.36, 0.105); lap.rotation.z = sx * 0.35; lap.rotation.x = -0.25; body.add(lap);
+  }
+  if (L.tie) {
+    const knot = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), fabric(L.tieColor, 0.5)); knot.position.set(0, 0.455, 0.075); knot.scale.set(1, 0.9, 0.6); body.add(knot);
+    const tie = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.028, 0.2, 4), fabric(L.tieColor, 0.5)); tie.position.set(0, 0.34, 0.104); tie.rotation.set(-0.2, Math.PI / 4, 0); tie.scale.z = 0.25; body.add(tie);
+  } else if (L.fem) {
+    const neck = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.0035, 6, 32), std({ color: 0xffe9a8, metalness: 1, roughness: 0.2, envMapIntensity: 3 })); neck.position.set(0, 0.47, 0.03); neck.rotation.x = Math.PI / 2 + 0.4; body.add(neck);
+  }
+  const neckM = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.052, 0.12, 16), skin); neckM.position.y = 0.52; body.add(neckM);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.012, 8, 24), shirtM); collar.rotation.x = Math.PI / 2; collar.position.y = 0.5; body.add(collar);
+  // kafa: tek parça, yüz hatları şekillendirilmiş küre (göz çukuru, kaş kemiği, burun, elmacık, dudak, çene)
+  const head = new THREE.Group(); head.position.y = 0.565; body.add(head); parts.head = head;
+  const HC = 0.08, fem = L.fem;
+  const S = (d, k = 1) => headSurf(d, fem).multiplyScalar(k).add(V(0, HC, 0));
+  const skull = new THREE.Mesh(shapedSphere(1, 0, Math.PI, 0, Math.PI * 2, fem, 96, 72), skin); skull.position.y = HC; head.add(skull);
+  for (const sx of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.021, 12, 10), skin); ear.scale.set(0.42, 1, 0.72);
+    ear.position.copy(S(dirXY(sx * 0.97, 0.02))).add(V(sx * 0.004, -0.004, -0.008)); head.add(ear);
+  }
+  const white = std({ color: 0xf2ede4, roughness: 0.25 }), iris = std({ color: L.eye, roughness: 0.15 }), pupil = std({ color: 0x050505, roughness: 0.1 });
+  const lidGeo = new THREE.SphereGeometry(0.0128, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+  parts.lids = []; const eyePos = [];
+  for (const sx of [-1, 1]) {
+    const ep = S(dirXY(sx * 0.33, 0.13)).add(V(0, 0, -0.0052)); eyePos.push(ep);
+    const e = new THREE.Mesh(new THREE.SphereGeometry(0.0118, 18, 12), white); e.position.copy(ep); head.add(e);
+    const ir = new THREE.Mesh(new THREE.SphereGeometry(0.0062, 14, 10), iris); ir.position.copy(ep).add(V(0, 0, 0.0092)); ir.scale.z = 0.45; head.add(ir);
+    const pu = new THREE.Mesh(new THREE.SphereGeometry(0.003, 8, 6), pupil); pu.position.copy(ep).add(V(0, 0, 0.0113)); pu.scale.z = 0.4; head.add(pu);
+    const lid = new THREE.Mesh(lidGeo, skin); lid.position.copy(ep); lid.rotation.x = -0.62; head.add(lid); parts.lids.push(lid);
+    const low = new THREE.Mesh(lidGeo, skin); low.position.copy(ep); low.rotation.x = Math.PI + 0.95; low.scale.setScalar(0.98); head.add(low);
+    const bp = S(dirXY(sx * 0.33, 0.27), 1.02);
+    const brow = new THREE.Mesh(new THREE.CapsuleGeometry(fem ? 0.0028 : 0.0038, 0.026, 4, 8).rotateZ(Math.PI / 2), hairM);
+    brow.position.copy(bp); brow.rotation.set(-0.2, sx * 0.35, -sx * (fem ? 0.18 : 0.08)); head.add(brow);
+    if (fem) { const lash = new THREE.Mesh(new THREE.TorusGeometry(0.0122, 0.0011, 4, 16, Math.PI), pupil); lash.position.copy(ep).add(V(0, 0.001, 0.002)); lash.rotation.x = -0.5; head.add(lash); }
+  }
+  const lipM = new THREE.MeshPhysicalMaterial({ color: fem ? 0xa0404e : 0xa06a5e, roughness: 0.45, clearcoat: fem ? 0.3 : 0 });
+  const up = new THREE.Mesh(new THREE.CapsuleGeometry(0.0032, 0.022, 4, 10).rotateZ(Math.PI / 2), lipM); up.position.copy(S(dirXY(0, -0.3), 0.996)); up.scale.z = 0.5; up.rotation.x = -0.2; head.add(up);
+  const lo = new THREE.Mesh(new THREE.CapsuleGeometry(0.0036, 0.017, 4, 10).rotateZ(Math.PI / 2), lipM); lo.position.copy(S(dirXY(0, -0.36), 0.995)); lo.scale.z = 0.5; lo.rotation.x = 0.2; head.add(lo);
+  // saç (kafaya oturan şekilli kabuklar)
+  const shell = (k, rotX, thetaLen, phiStart = 0, phiLen = Math.PI * 2, t0 = 0) => {
+    const m = new THREE.Mesh(shapedSphere(k, t0, Math.PI * thetaLen, phiStart, phiLen, fem, 48, 28, rotX), hairM);
+    m.material.side = THREE.DoubleSide; m.position.y = HC; head.add(m); return m;
+  };
+  if (L.hair === 'short') shell(1.07, -0.62, 0.42);
+  if (L.hair === 'slick') shell(1.05, -0.75, 0.4);
+  if (L.hair === 'curly') { shell(1.09, -0.62, 0.42); for (let i = 0; i < 30; i++) { const a = rnd() * Math.PI * 2, b = rnd() * 0.95; const d = V(Math.sin(b) * Math.cos(a), Math.cos(b), Math.sin(b) * Math.sin(a)); if (d.z > 0.45 && d.y < 0.75) continue; const c = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), hairM); c.position.copy(S(d, 1.08)); head.add(c); } }
+  if (L.hair === 'bald') shell(1.03, 0, 0.16, Math.PI / 2 + 1.2, Math.PI * 2 - 2.4, Math.PI * 0.4);
+  if (L.hair === 'long' || L.hair === 'bob' || L.hair === 'bun') {
+    shell(1.08, -0.5, 0.5);
+    if (L.hair !== 'bun') { const len = L.hair === 'long' ? 0.25 : 0.13; const back2 = new THREE.Mesh(new THREE.CylinderGeometry(0.098, L.hair === 'long' ? 0.125 : 0.105, len, 28, 1, true, 1.05, Math.PI * 2 - 2.1), hairM); back2.material.side = THREE.DoubleSide; back2.position.set(0, HC + 0.03 - len / 2, -0.01); back2.scale.x = 0.95; head.add(back2); }
+    else { const bun = new THREE.Mesh(new THREE.SphereGeometry(0.042, 16, 12), hairM); bun.position.copy(S(dirXY(0, 0.55).setZ(-0.83).normalize(), 1.25)); head.add(bun); }
+  }
+  if (L.beard) {
+    shell(1.035, 0, 0.36, Math.PI * 0.5 - 2.3, 4.6, Math.PI * 0.64);
+    const mus = new THREE.Mesh(new THREE.CapsuleGeometry(0.0055, 0.032, 4, 8).rotateZ(Math.PI / 2), hairM); mus.position.copy(S(dirXY(0, -0.25), 1.04)); mus.scale.z = 0.7; head.add(mus);
+  }
+  if (L.glasses) {
+    const gm = new THREE.MeshPhysicalMaterial({ color: 0x050505, roughness: 0.05, metalness: 0.3, clearcoat: 1, transparent: true, opacity: 0.92 });
+    for (const [k, ep] of eyePos.entries()) { const sx = k ? 1 : -1; const l = new THREE.Mesh(new RoundedBoxGeometry(0.036, 0.022, 0.004, 2, 0.008), gm); l.position.copy(ep).add(V(0, 0.001, 0.02)); head.add(l);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.003, 0.09), gm); arm.position.set(sx * 0.082, ep.y + 0.003, ep.z - 0.042); head.add(arm); }
+    const br = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.004, 0.004), gm); br.position.copy(eyePos[0]).lerp(eyePos[1], 0.5).add(V(0, 0.006, 0.021)); head.add(br);
+  }
+  if (L.hat) {
+    const hm = fabric(0x1a1a1a, 0.8);
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.008, 40), hm); brim.position.y = 0.168; head.add(brim);
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.098, 0.1, 40), hm); crown.position.y = 0.218; head.add(crown);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.099, 0.099, 0.02, 40, 1, true), fabric(0x6a1010)); band.position.y = 0.182; head.add(band);
+  }
+  // kollar (omuzdan pivot)
+  const handGeo = new RoundedBoxGeometry(0.07, 0.024, 0.08, 3, 0.01);
+  for (const sx of [-1, 1]) {
+    const sh = V(sx * 0.185, 0.44, 0), piv = new THREE.Group(); piv.position.copy(sh); body.add(piv);
+    const el = V(sx * 0.245, 0.28, 0.13).sub(sh), wr = V(sx * 0.13, 0.31, 0.37).sub(sh);
+    piv.add(new THREE.Mesh(new THREE.SphereGeometry(0.062, 14, 10), jacket));
+    piv.add(limb(V(0, 0, 0), el, 0.056, jacket));
+    piv.add(limb(el, wr, 0.05, jacket));
+    const cuff = limb(wr.clone().lerp(el, 0.12), wr.clone().lerp(el, 0.02), 0.04, shirtM, 0.04); piv.add(cuff);
+    const hg = new THREE.Group(); hg.position.copy(wr); hg.rotation.y = -sx * 0.45; piv.add(hg);
+    const palm = new THREE.Mesh(handGeo, skin); palm.position.z = 0.04; hg.add(palm);
+    for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.0075, 0.035 - Math.abs(i - 1.5) * 0.005, 4, 8).rotateX(Math.PI / 2), skin); f.position.set((i - 1.5) * 0.017, -0.006, 0.098); f.rotation.x = 0.5; hg.add(f); }
+    const th = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, 0.03, 4, 8).rotateX(Math.PI / 2), skin); th.position.set(-sx * 0.04, -0.004, 0.035); th.rotation.y = sx * 0.6; hg.add(th);
+    if (sx === 1) parts.armR = piv; else parts.armL = piv;
+  }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  parts.phase = rnd() * 10; parts.blink = 2 + rnd() * 3; parts.gest = 0; parts.yaw = 0;
+  g.userData.parts = parts;
+  return g;
+}
+function placeAvatar(i, p) {
+  if (avatars[i]) scene.remove(avatars[i]);
+  if (!p.look) p.look = randomLook();
+  const a = makeHuman(p) || makeAvatar(p); const pos = seatPt(i, 1.4, 0); a.position.copy(pos); a.lookAt(0, 0, 0);
+  scene.add(a); avatars[i] = a;
+}
+function clearAvatars() { for (let i = 0; i < 6; i++) if (avatars[i]) { scene.remove(avatars[i]); avatars[i] = null; } }
+function gesture(i) { const a = avatars[i]; if (a) a.userData.parts.gest = 1; }
+const _tv = new THREE.Vector3();
+function animateAvatars(t, dt) {
+  for (let i = 1; i < 6; i++) {
+    const a = avatars[i]; if (!a) continue; const P = a.userData.parts;
+    if (P.glb) { animateHuman(a, P, i, t, dt); continue; }
+    P.body.scale.set(1 + Math.sin(t * 1.7 + P.phase) * 0.006, 1 + Math.sin(t * 1.7 + P.phase) * 0.01, 1);
+    P.blink -= dt / 1000; for (const l of P.lids) l.rotation.x = P.blink < 0.13 ? 1.0 : (G.actor === i ? -0.35 : -0.62); if (P.blink < 0) P.blink = 2 + rnd() * 4;
+    // bakış: sırası gelen oyuncuya ya da masaya
+    let yaw = Math.sin(t * 0.3 + P.phase) * 0.15, pitch = 0.25;
+    if (G.actor >= 0 && G.actor !== i) { _tv.copy(G.actor === 0 ? V(0, 1.2, 1.1) : seatPt(G.actor, 1.4, 1.2)); a.worldToLocal(_tv); yaw = clamp(Math.atan2(_tv.x, _tv.z), -1.0, 1.0); pitch = 0.05; }
+    if (G.actor === i) { yaw = Math.sin(t * 0.8) * 0.1; pitch = 0.4; }
+    P.yaw += (yaw - P.yaw) * 0.05; P.head.rotation.y = P.yaw; P.head.rotation.x += (pitch - P.head.rotation.x) * 0.05;
+    P.head.rotation.z = G.actor === i ? Math.sin(t * 1.3) * 0.06 : 0;
+    if (P.gest > 0) { P.gest = Math.max(0, P.gest - dt / 700); P.armR.rotation.x = -Math.sin(P.gest * Math.PI) * 0.3; }
+  }
+}
+
+// ---------- hazır gerçekçi insan modelleri (glTF) ----------
+// Erkek: Ready Player Me avatarı, Kadın: Mixamo "Michelle" (three.js örnek modelleri)
+const MODEL_BASE = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r170/examples/models/gltf/';
+const HUMANS = {};
+const humanReady = (async () => {
+  const L = new GLTFLoader();
+  const load = async (k, f) => { try { HUMANS[k] = (await L.loadAsync(MODEL_BASE + f)).scene; } catch (e) { console.warn('Model yüklenemedi:', f, e); } };
+  await Promise.all([load('m', 'readyplayer.me.glb'), load('f', 'Michelle.glb')]);
+})();
+function aimBone(bone, child, dir, twist = 0) {
+  bone.updateWorldMatrix(true, true);
+  const bp = bone.getWorldPosition(new THREE.Vector3()), cp = child.getWorldPosition(new THREE.Vector3());
+  const tgt = dir.clone().normalize();
+  const qd = new THREE.Quaternion().setFromUnitVectors(cp.sub(bp).normalize(), tgt);
+  if (twist) qd.premultiply(new THREE.Quaternion().setFromAxisAngle(tgt, twist));
+  const bw = bone.getWorldQuaternion(new THREE.Quaternion()), pw = bone.parent.getWorldQuaternion(new THREE.Quaternion());
+  bone.quaternion.copy(pw.invert().multiply(qd).multiply(bw));
+  bone.updateWorldMatrix(false, true);
+}
+function makeChair(L) {
+  const g = new THREE.Group();
+  const chrome = std({ color: 0xcccccc, metalness: 1, roughness: 0.2, envMapIntensity: 2 });
+  const leather = new THREE.MeshPhysicalMaterial({ color: L.chair, roughness: 0.4, clearcoat: 0.4, clearcoatRoughness: 0.4 });
+  const seat = new THREE.Mesh(new RoundedBoxGeometry(0.54, 0.11, 0.5, 4, 0.045), leather); seat.position.set(0, 0.5, -0.06); g.add(seat);
+  const back = new THREE.Mesh(new RoundedBoxGeometry(0.56, 0.82, 0.13, 4, 0.06), leather); back.position.set(0, 0.97, -0.36); back.rotation.x = -0.12; g.add(back);
+  for (let k = 0; k < 3; k++) for (let j = 0; j < 3; j++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), chrome); b.position.set((j - 1) * 0.15, 0.8 + k * 0.17, -0.29 + k * 0.02); g.add(b); }
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.44, 12), chrome); post.position.set(0, 0.24, -0.06); g.add(post);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.28, 0.03, 24), chrome); base.position.set(0, 0.015, -0.06); g.add(base);
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return g;
+}
+// ---------- karakter çeşitliliği: ten, saç, kıyafet rengi, aksesuar ----------
+const HSV_GLSL = `
+vec3 rgb2hsv(vec3 c){ vec4 K=vec4(0.,-1./3.,2./3.,-1.); vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g)); vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r)); float d=q.x-min(q.w,q.y); float e=1.0e-10; return vec3(abs(q.z+(q.w-q.y)/(6.*d+e)),d/(q.x+e),q.x); }
+vec3 hsv2rgb(vec3 c){ vec4 K=vec4(1.,2./3.,1./3.,3.); vec3 p=abs(fract(c.xxx+K.xyz)*6.-K.www); return c.z*mix(K.xxx,clamp(p-K.xxx,0.,1.),c.y); }
+`;
+// mode 0: tüm dokuyu renk kaydır (kıyafet parçaları). mode 1: tek dokulu model — ten/saç/kıyafeti ayırıp ayrı ayrı boya
+function recolor(mat, o) {
+  const m = mat.clone();
+  const u = { uHue: { value: o.hue || 0 }, uSat: { value: o.sat ?? 1 }, uVal: { value: o.val ?? 1 }, uMode: { value: o.mode || 0 },
+    uSkin: { value: new THREE.Vector3(...(o.skin || [1, 1, 1])) }, uHair: { value: new THREE.Color(o.hair ?? 0x111111) }, uHairAmt: { value: o.hairAmt || 0 } };
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, u);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uHue, uSat, uVal, uMode, uHairAmt; uniform vec3 uSkin, uHair;\n' + HSV_GLSL)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+      { vec3 c = diffuseColor.rgb; vec3 h = rgb2hsv(c);
+        vec3 hc = vec3(fract(h.x + uHue), clamp(h.y * uSat, 0., 1.), h.z * uVal);
+        if (uMode < 0.5) c = hsv2rgb(hc);
+        else {
+          float skin = smoothstep(0.015, 0.035, h.x) * (1. - smoothstep(0.09, 0.11, h.x)) * smoothstep(0.035, 0.06, h.z) * (1. - smoothstep(0.55, 0.7, h.z));
+          float hair = (1. - smoothstep(0.035, 0.07, h.z)) * (1. - smoothstep(0.4, 0.6, h.y));
+          float cloth = (1. - skin) * (1. - hair) * smoothstep(0.3, 0.45, h.y);
+          vec3 cs = uSkin * clamp(h.z / 0.1, 0.35, 3.0);
+          c = mix(c, cs, skin); c = mix(c, hsv2rgb(hc), cloth); c = mix(c, uHair * (0.35 + h.z * 12.), hair * uHairAmt);
+        }
+        diffuseColor.rgb = c; }`);
+  };
+  m.customProgramCacheKey = () => 'recolor';
+  return m;
+}
+const SKIN_M = [[1, 1, 1], [0.95, 0.86, 0.78], [0.82, 0.66, 0.52], [0.66, 0.5, 0.38], [0.48, 0.34, 0.25], [0.34, 0.23, 0.17]];
+const SKIN_F = [[0.09, 0.036, 0.016], [0.2, 0.1, 0.05], [0.36, 0.2, 0.11], [0.52, 0.32, 0.2], [0.68, 0.45, 0.33], [0.8, 0.56, 0.44]];
+const HAIR_COL = [0x14100c, 0x2a1a0e, 0x4a2e18, 0x7a5430, 0xb08850, 0x8a8a8a, 0x5a1a10];
+function makeVariation(L) {
+  if (L.v) return L.v;
+  return (L.v = {
+    skin: Math.floor(rnd() * (L.fem ? SKIN_F.length : SKIN_M.length)),
+    hue: rnd(), sat: 0.7 + rnd() * 0.6, val: 0.75 + rnd() * 0.45,
+    hue2: rnd(), val2: 0.4 + rnd() * 0.5,
+    hair: HAIR_COL[Math.floor(rnd() * HAIR_COL.length)],
+    style: L.hat ? 'none' : ['short', 'slick', 'curly', 'buzz', 'bald', 'short', 'side'][Math.floor(rnd() * 7)],
+    size: 0.95 + rnd() * 0.1,
+  });
+}
+function applyVariation(m, L, bones) {
+  const v = makeVariation(L);
+  m.traverse(o => {
+    if (!o.isMesh || !o.material) return;
+    const n = o.material.name;
+    if (L.fem) { o.material = recolor(o.material, { mode: 1, skin: SKIN_F[v.skin], hue: v.hue, sat: v.sat, val: 1, hair: v.hair, hairAmt: v.hair === HAIR_COL[0] ? 0 : 0.85 }); return; }
+    if (/Skin|Body/.test(n)) { o.material = o.material.clone(); o.material.color.setRGB(...SKIN_M[v.skin]); }
+    else if (/Outfit_Top/.test(n)) o.material = recolor(o.material, { hue: v.hue, sat: v.sat, val: v.val });
+    else if (/Outfit_Bottom/.test(n)) o.material = recolor(o.material, { hue: v.hue2, sat: 0.6, val: v.val2 });
+    else if (/Headwear/.test(n)) { o.visible = !!L.hat; o.material = recolor(o.material, { hue: v.hue2, sat: 0.8, val: 0.6 + v.val2 * 0.4 }); }
+    else if (/Beard/.test(n)) { o.visible = !!L.beard; o.material = o.material.clone(); o.material.color.set(v.hair).multiplyScalar(2.2); }
+  });
+  if (L.fem) return;
+  // saç ve gözlük: T-pozunda dünyaya göre kurulup kafa kemiğine bağlanır
+  let headMesh = null, eyes = [];
+  m.traverse(o => { if (o.isMesh && /Wolf3D_Head/.test(o.name)) headMesh = o; if (o.isMesh && /^Eye(Left|Right)$/.test(o.name)) eyes.push(o); });
+  if (!headMesh || !bones.Head) return;
+  m.updateMatrixWorld(true);
+  // kafatası ölçüsü: göz bebekleri ve kafa tepesi kemiğinden (kafa ağındaki gizli parçalar kutuyu şişiriyor)
+  if (eyes.length !== 2 || !bones.HeadTop_End) return;
+  const ecs = eyes.map(e => new THREE.Box3().setFromObject(e, true).getCenter(new THREE.Vector3()));
+  const eyeC = ecs[0].clone().lerp(ecs[1], 0.5), eyeD = ecs[0].distanceTo(ecs[1]);
+  const topY = bones.HeadTop_End.getWorldPosition(new THREE.Vector3()).y;
+  const sxz = (eyeD * 1.3) / 0.087, sy = (topY - eyeC.y) / 0.0956;
+  const skC = V(eyeC.x, eyeC.y - 0.0124 * sy, eyeC.z - 0.093 * sxz), skS = V(eyeD * 2.6, 0, 0.2 * sxz);
+  if (v.style !== 'none' && v.style !== 'bald') {
+    const hm = fabric(v.hair, 0.6); hm.side = THREE.DoubleSide;
+    const grp = new THREE.Group();
+    const add = (k, rotX, thetaLen, t0 = 0, ps = 0, pl = Math.PI * 2) => grp.add(new THREE.Mesh(shapedSphere(k, t0, Math.PI * thetaLen, ps, pl, false, 48, 28, rotX), hm));
+    if (v.style === 'short') add(1.05, -0.62, 0.44);
+    if (v.style === 'slick') add(1.04, -0.78, 0.42);
+    if (v.style === 'buzz') add(1.015, -0.6, 0.45);
+    if (v.style === 'side') { add(1.05, -0.62, 0.44); const f = new THREE.Mesh(shapedSphere(1.07, 0, Math.PI * 0.2, Math.PI / 2 - 0.9, 1.8, false, 24, 10, -0.35), hm); f.rotation.z = 0.25; grp.add(f); }
+    if (v.style === 'curly') { add(1.06, -0.62, 0.44); for (let i = 0; i < 34; i++) { const a = rnd() * Math.PI * 2, b = rnd() * 0.95; const d = V(Math.sin(b) * Math.cos(a), Math.cos(b), Math.sin(b) * Math.sin(a)); if (d.z > 0.4 && d.y < 0.8) continue; const c = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), hm); c.position.copy(headSurf(d, false).multiplyScalar(1.07)); grp.add(c); } }
+    grp.scale.set(sxz, sy, sxz); grp.position.copy(skC);
+    grp.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    grp.updateMatrixWorld(true); bones.Head.attach(grp);
+  }
+  if (L.glasses) {
+    const gm = new THREE.MeshPhysicalMaterial({ color: 0x050505, roughness: 0.05, metalness: 0.4, clearcoat: 1, transparent: true, opacity: 0.9 });
+    const gg = new THREE.Group(); const cs = ecs;
+    const w = cs[0].distanceTo(cs[1]);
+    for (const c of cs) { const l = new THREE.Mesh(new RoundedBoxGeometry(w * 0.78, w * 0.5, 0.003, 2, w * 0.18), gm); l.position.copy(c).add(V(0, 0, 0.016)); gg.add(l); }
+    const br = new THREE.Mesh(new THREE.BoxGeometry(w * 0.3, 0.003, 0.003), gm); br.position.copy(cs[0]).lerp(cs[1], 0.5).add(V(0, w * 0.12, 0.016)); gg.add(br);
+    for (const [k, c] of cs.entries()) { const sx = Math.sign(c.x - skC.x) || (k ? 1 : -1); const arm = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.003, skS.z * 0.5), gm); arm.position.set(skC.x + sx * skS.x * 0.5, c.y + 0.004, c.z + 0.016 - skS.z * 0.25); gg.add(arm); }
+    gg.updateMatrixWorld(true); bones.Head.attach(gg);
+  }
+}
+
+function makeHuman(p) {
+  const L = p.look, src = HUMANS[L.fem ? 'f' : 'm']; if (!src) return null;
+  const g = new THREE.Group(); g.add(makeChair(L));
+  const m = SkeletonUtils.clone(src);
+  const smile = [];
+  m.traverse(o => {
+    if (!o.isMesh) return;
+    o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
+    if (o.morphTargetDictionary && 'mouthSmile' in o.morphTargetDictionary) smile.push([o, o.morphTargetDictionary.mouthSmile]);
+  });
+  m.updateMatrixWorld(true);
+  const bones = {}; m.traverse(o => { if (o.isBone) bones[o.name.replace(/^mixamorig:?/, '')] = o; });
+  { const box = new THREE.Box3().setFromObject(m), h = box.max.y - box.min.y;
+    m.scale.multiplyScalar((L.fem ? 1.8 : 1.76) / h * makeVariation(L).size); m.updateMatrixWorld(true); }
+  applyVariation(m, L, bones);
+  const A = (a, b, d, tw = 0) => { if (bones[a] && bones[b]) aimBone(bones[a], bones[b], d, tw); };
+  // oturma pozu
+  A('Spine', 'Spine1', V(0, 1, 0.06)); A('Spine1', 'Spine2', V(0, 1, 0.1)); A('Spine2', 'Neck', V(0, 1, 0.12)); A('Neck', 'Head', V(0, 1, 0.08));
+  for (const [s, sx] of [['Left', 1], ['Right', -1]]) {
+    A(s + 'UpLeg', s + 'Leg', V(sx * 0.14, -0.05, 1));
+    A(s + 'Leg', s + 'Foot', V(sx * 0.03, -1, 0.12));
+    A(s + 'Foot', s + 'ToeBase', V(sx * 0.05, -0.35, 1));
+    A(s + 'Arm', s + 'ForeArm', V(sx * 0.32, -0.78, 0.48));
+    A(s + 'ForeArm', s + 'Hand', V(-sx * 0.3, -0.1, 1), sx * 1.2);
+    A(s + 'Hand', s + 'HandMiddle1', V(-sx * 0.15, -0.28, 1));
+    for (const f of ['Index', 'Middle', 'Ring', 'Pinky']) for (let k = 1; k <= 3; k++) { const bn = bones[s + 'Hand' + f + k]; if (bn) bn.rotateX(0.22); }
+  }
+  const hp = bones.Hips ? bones.Hips.getWorldPosition(new THREE.Vector3()) : V(0, 0.9, 0);
+  m.position.add(V(0, 0.6, -0.02).sub(hp));
+  g.add(m);
+  const parts = { glb: true, head: bones.Head, spine: bones.Spine1, armR: bones.RightArm, smile, gest: 0, yaw: 0, phase: rnd() * 10, seatP: p };
+  parts.headRest = parts.head.quaternion.clone(); parts.spineRest = parts.spine.quaternion.clone(); parts.armRest = parts.armR.quaternion.clone();
+  if (bones.RightArm && bones.RightForeArm) { aimBone(bones.RightArm, bones.RightForeArm, V(-0.25, -0.35, 0.9)); parts.armGest = bones.RightArm.quaternion.clone(); bones.RightArm.quaternion.copy(parts.armRest); }
+  g.userData.parts = parts;
+  return g;
+}
+const _qa = new THREE.Quaternion(), AX = V(1, 0, 0), AY = V(0, 1, 0);
+function animateHuman(a, P, i, t, dt) {
+  P.spine.quaternion.copy(P.spineRest).multiply(_qa.setFromAxisAngle(AX, Math.sin(t * 1.7 + P.phase) * 0.015));
+  let yaw = Math.sin(t * 0.3 + P.phase) * 0.15;
+  if (G.actor >= 0 && G.actor !== i) { _tv.copy(G.actor === 0 ? V(0, 1.2, 1.1) : seatPt(G.actor, 1.4, 1.2)); a.worldToLocal(_tv); yaw = clamp(Math.atan2(_tv.x, _tv.z), -0.9, 0.9); }
+  if (G.actor === i) yaw = Math.sin(t * 0.8) * 0.12;
+  P.yaw += (yaw - P.yaw) * 0.05;
+  P.head.quaternion.copy(P.headRest).multiply(_qa.setFromAxisAngle(AY, P.yaw));
+  if (P.gest > 0 && P.armGest) { P.gest = Math.max(0, P.gest - dt / 700); P.armR.quaternion.slerpQuaternions(P.armRest, P.armGest, Math.sin(P.gest * Math.PI)); }
+  const pl = G.players[i], sm = pl && pl.win ? 0.9 : 0;
+  for (const [o, k] of P.smile) o.morphTargetInfluences[k] += (sm - o.morphTargetInfluences[k]) * 0.08;
+}
+
+// ---------- saat ----------
+const DAYS_TR = ['PAZAR', 'PAZARTESİ', 'SALI', 'ÇARŞAMBA', 'PERŞEMBE', 'CUMA', 'CUMARTESİ'], DAYS_EN = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+function drawFace(ctx, cfg, S, withHands) {
+  const R = S / 2, bz = cfg.bezel, d = cfg.dial, rb = R * 0.8, rd = R * 0.74, now = new Date();
+  ctx.save(); ctx.clearRect(0, 0, S, S); ctx.translate(R, R);
+  const ang = m => m / 60 * Math.PI * 2 - Math.PI / 2;
+  // dış kasa kenarı
+  ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fillStyle = cfg.metalCss; ctx.fill();
+  // bezel
+  const ring = (fill) => { ctx.beginPath(); ctx.arc(0, 0, R * 0.985, 0, 7); ctx.arc(0, 0, rb, 0, 7, true); ctx.fillStyle = fill; ctx.fill('evenodd'); };
+  if (bz.type === 'fluted') {
+    for (let i = 0; i < 80; i++) {
+      const a0 = i / 80 * Math.PI * 2, a1 = (i + 0.5) / 80 * Math.PI * 2;
+      ctx.beginPath(); ctx.arc(0, 0, R * 0.985, a0, a1); ctx.arc(0, 0, rb, a1, a0, true); ctx.closePath();
+      ctx.fillStyle = i % 2 ? '#fbe08e' : '#8f6d1e'; ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, R * 0.985, a1, a1 + Math.PI / 80); ctx.arc(0, 0, rb, a1 + Math.PI / 80, a1, true); ctx.closePath(); ctx.fillStyle = '#c9a23c'; ctx.fill();
+    }
+  } else if (bz.type === 'rainbow') {
+    ring(cfg.metalCss); const n = 36;
+    for (let i = 0; i < n; i++) {
+      const a0 = (i + 0.08) / n * Math.PI * 2 - Math.PI / 2, a1 = (i + 0.92) / n * Math.PI * 2 - Math.PI / 2, hue = i / n * 340;
+      ctx.beginPath(); ctx.arc(0, 0, R * 0.95, a0, a1); ctx.arc(0, 0, rb * 1.02, a1, a0, true); ctx.closePath();
+      const gr = ctx.createRadialGradient(0, 0, rb, 0, 0, R); gr.addColorStop(0, `hsl(${hue},95%,40%)`); gr.addColorStop(0.5, `hsl(${hue},100%,62%)`); gr.addColorStop(1, `hsl(${hue},95%,45%)`);
+      ctx.fillStyle = gr; ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.7)'; for (let i = 0; i < 40; i++) { const a = rnd() * 7, r = rb + rnd() * (R - rb) * 0.9; ctx.fillRect(Math.cos(a) * r, Math.sin(a) * r, S / 220, S / 220); }
+  } else {
+    ring(bz.color);
+    ctx.fillStyle = bz.text; ctx.strokeStyle = bz.text; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const mid = (R * 0.985 + rb) / 2;
+    if (bz.type === 'dive') {
+      for (let i = 0; i < 60; i++) {
+        const a = ang(i); ctx.save(); ctx.rotate(a + Math.PI / 2);
+        if (i === 0) { ctx.beginPath(); ctx.moveTo(0, -mid + R * 0.07); ctx.lineTo(-R * 0.07, -mid - R * 0.06); ctx.lineTo(R * 0.07, -mid - R * 0.06); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#ddd'; ctx.beginPath(); ctx.arc(0, -mid - R * 0.015, R * 0.022, 0, 7); ctx.fill(); ctx.fillStyle = bz.text; }
+        else if (i % 10 === 0) { ctx.font = `bold ${R * 0.12}px Arial`; ctx.fillText(String(i), 0, -mid); }
+        else if (i % 5 === 0) { ctx.fillRect(-R * 0.018, -mid - R * 0.05, R * 0.036, R * 0.1); }
+        else if (i < 15) { ctx.fillRect(-R * 0.006, -mid - R * 0.035, R * 0.012, R * 0.06); }
+        ctx.restore();
+      }
+    } else if (bz.type === 'tachy') {
+      for (const x of [400, 300, 240, 200, 180, 150, 120, 100, 90, 80, 70, 65, 60]) {
+        const sec = 3600 / x, a = ang(sec % 60); ctx.save(); ctx.rotate(a + Math.PI / 2);
+        ctx.font = `bold ${R * 0.08}px Arial`; ctx.fillText(String(x), 0, -mid + R * 0.02); ctx.fillRect(-1, -R * 0.97, 2, R * 0.05); ctx.restore();
+      }
+      ctx.save(); ctx.rotate(ang(46) + Math.PI / 2); ctx.font = `${R * 0.06}px Arial`; ctx.fillText('TACHYMETRE', 0, -mid); ctx.restore();
+    }
+    if (bz.scallop) { ctx.fillStyle = 'rgba(0,0,0,0.25)'; for (let i = 0; i < 24; i++) { const a = i / 24 * 7; ctx.beginPath(); ctx.arc(Math.cos(a) * R * 0.98, Math.sin(a) * R * 0.98, R * 0.035, 0, 7); ctx.fill(); } }
+  }
+  // rehaut
+  ctx.beginPath(); ctx.arc(0, 0, rb, 0, 7); ctx.fillStyle = '#1a1a1a'; ctx.fill();
+  // kadran
+  const dg = ctx.createRadialGradient(-rd * 0.3, -rd * 0.3, rd * 0.1, 0, 0, rd);
+  dg.addColorStop(0, shade(d.color, 30)); dg.addColorStop(1, shade(d.color, -15));
+  ctx.beginPath(); ctx.arc(0, 0, rd, 0, 7); ctx.fillStyle = dg; ctx.fill();
+  if (d.style === 'wave') { ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = R * 0.03; ctx.save(); ctx.beginPath(); ctx.arc(0, 0, rd, 0, 7); ctx.clip(); for (let y = -rd; y < rd; y += R * 0.09) { ctx.beginPath(); for (let x = -rd; x <= rd; x += 4) ctx.lineTo(x, y + Math.sin(x / R * 9) * R * 0.025); ctx.stroke(); } ctx.restore(); }
+  if (d.style === 'field') { ctx.save(); ctx.beginPath(); ctx.arc(0, 0, rd, 0, 7); ctx.clip(); for (let i = 0; i < 900; i++) { ctx.fillStyle = rnd() < 0.5 ? 'rgba(255,220,170,0.05)' : 'rgba(0,0,0,0.08)'; ctx.fillRect((rnd() - 0.5) * 2 * rd, (rnd() - 0.5) * 2 * rd, 3, 3); } ctx.restore(); }
+  // dakika rayı
+  ctx.strokeStyle = d.text; ctx.lineWidth = Math.max(1, S / 400);
+  for (let i = 0; i < 60; i++) { const a = ang(i); ctx.beginPath(); ctx.moveTo(Math.cos(a) * rd * 0.93, Math.sin(a) * rd * 0.93); ctx.lineTo(Math.cos(a) * rd * 0.985, Math.sin(a) * rd * 0.985); ctx.stroke(); }
+  // indeksler
+  const skip = new Set();
+  if (d.style === 'diver' && cfg.date) skip.add(3);
+  if (d.style === 'wave') skip.add(6);
+  if (d.style === 'regent') { skip.add(3); skip.add(12); }
+  if (d.style === 'chrono') { skip.add(3); skip.add(6); skip.add(9); }
+  for (let h = 1; h <= 12; h++) {
+    if (skip.has(h)) continue;
+    const a = ang(h * 5); ctx.save(); ctx.rotate(a + Math.PI / 2);
+    const rr2 = rd * 0.78; ctx.fillStyle = d.marker; ctx.strokeStyle = d.ring || '#bbb'; ctx.lineWidth = R * 0.015;
+    if ((d.style === 'diver' || d.style === 'field' || d.style === 'wave') && h === 12) { ctx.beginPath(); ctx.moveTo(0, -rr2 + R * 0.08); ctx.lineTo(-R * 0.07, -rr2 - R * 0.07); ctx.lineTo(R * 0.07, -rr2 - R * 0.07); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    else if ((d.style === 'diver' || d.style === 'field') && (h === 6 || h === 9 || h === 3)) { ctx.fillRect(-R * 0.03, -rr2 - R * 0.08, R * 0.06, R * 0.16); ctx.strokeRect(-R * 0.03, -rr2 - R * 0.08, R * 0.06, R * 0.16); }
+    else if (d.style === 'diver' || d.style === 'field') { ctx.beginPath(); ctx.arc(0, -rr2, R * 0.05, 0, 7); ctx.fill(); ctx.stroke(); }
+    else if (d.style === 'wave') { ctx.beginPath(); ctx.moveTo(-R * 0.035, -rr2 - R * 0.08); ctx.lineTo(R * 0.035, -rr2 - R * 0.08); ctx.lineTo(R * 0.02, -rr2 + R * 0.06); ctx.lineTo(-R * 0.02, -rr2 + R * 0.06); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    else if (d.diamond) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, -rr2 * 1.05, R * 0.035, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(180,220,255,0.8)'; ctx.fillRect(-R * 0.008, -rr2 * 1.05 - R * 0.025, R * 0.016, R * 0.05); }
+    else { const w = d.style === 'chrono' ? 0.025 : 0.035; ctx.fillRect(-R * w, -rr2 - R * 0.09, R * w * 2, R * 0.16); }
+    ctx.restore();
+  }
+  // tarih / gün
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const dateWin = (x, y) => { ctx.fillStyle = '#fafafa'; ctx.fillRect(x - R * 0.1, y - R * 0.075, R * 0.2, R * 0.15); ctx.strokeStyle = d.ring || '#999'; ctx.lineWidth = R * 0.012; ctx.strokeRect(x - R * 0.1, y - R * 0.075, R * 0.2, R * 0.15); ctx.fillStyle = '#111'; ctx.font = `bold ${R * 0.11}px Arial`; ctx.fillText(String(now.getDate()), x, y + R * 0.005); };
+  if (cfg.date && (d.style === 'diver' || d.style === 'regent')) dateWin(rd * 0.68, 0);
+  if (cfg.date && d.style === 'wave') dateWin(0, rd * 0.7);
+  if (d.style === 'regent') { ctx.fillStyle = '#fafafa'; rr(ctx, -R * 0.26, -rd * 0.84, R * 0.52, R * 0.15, R * 0.03); ctx.fill(); ctx.fillStyle = '#111'; ctx.font = `bold ${R * 0.085}px Arial`; ctx.fillText((LANG === 'en' ? DAYS_EN : DAYS_TR)[now.getDay()], 0, -rd * 0.84 + R * 0.077); }
+  if (d.style === 'chrono') {
+    for (const [x, y] of [[rd * 0.45, 0], [0, rd * 0.45], [-rd * 0.45, 0]]) {
+      ctx.beginPath(); ctx.arc(x, y, rd * 0.25, 0, 7); ctx.fillStyle = d.sub; ctx.fill(); ctx.strokeStyle = d.subRing; ctx.lineWidth = R * 0.02; ctx.stroke();
+      ctx.strokeStyle = d.subText; ctx.lineWidth = Math.max(1, S / 500);
+      for (let i = 0; i < 12; i++) { const a = i / 12 * 7; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * rd * 0.19, y + Math.sin(a) * rd * 0.19); ctx.lineTo(x + Math.cos(a) * rd * 0.235, y + Math.sin(a) * rd * 0.235); ctx.stroke(); }
+      ctx.strokeStyle = d.subText; ctx.lineWidth = R * 0.012; ctx.beginPath(); ctx.moveTo(x, y); const sa = rnd() * 7; ctx.lineTo(x + Math.cos(sa) * rd * 0.2, y + Math.sin(sa) * rd * 0.2); ctx.stroke();
+    }
+  }
+  // yazılar
+  ctx.fillStyle = d.text; ctx.font = `${R * 0.065}px Cinzel`;
+  const t1 = { diver: 'AUTOMATIC', field: 'AUTOMATIC', wave: 'PROFESSIONAL', regent: 'CHRONOMETER', chrono: 'CHRONOGRAPH' }[d.style];
+  ctx.fillText(t1, 0, -rd * 0.42);
+  if (d.style === 'diver' || d.style === 'wave' || d.style === 'field') { ctx.font = `${R * 0.055}px Arial`; ctx.fillText('1000ft = 300m', 0, d.style === 'wave' ? rd * 0.45 : rd * 0.42); }
+  // akrepler (2D önizleme için)
+  if (withHands) {
+    const s = now.getSeconds(), m = now.getMinutes() + s / 60, h = now.getHours() % 12 + m / 60;
+    const hand = (a, len, w, col) => { ctx.save(); ctx.rotate(a); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-len * 0.12, -w / 2); ctx.lineTo(len, -w / 4); ctx.lineTo(len, w / 4); ctx.lineTo(-len * 0.12, w / 2); ctx.closePath(); ctx.fill(); ctx.restore(); };
+    const hc = '#' + cfg.hands.toString(16).padStart(6, '0');
+    hand(ang(h * 5), rd * 0.5, R * 0.07, hc); hand(ang(m), rd * 0.82, R * 0.05, hc); hand(ang(s), rd * 0.9, R * 0.015, d.style === 'wave' ? '#e33' : hc);
+    ctx.beginPath(); ctx.arc(0, 0, R * 0.04, 0, 7); ctx.fillStyle = hc; ctx.fill();
+  }
+  // cam parlaması
+  const gl = ctx.createLinearGradient(-R, -R, R, R); gl.addColorStop(0, 'rgba(255,255,255,0.16)'); gl.addColorStop(0.45, 'rgba(255,255,255,0)'); gl.addColorStop(1, 'rgba(255,255,255,0.04)');
+  ctx.beginPath(); ctx.arc(0, 0, rb, 0, 7); ctx.fillStyle = gl; ctx.fill();
+  ctx.restore();
+}
+function shade(hex, amt) { const c = new THREE.Color(hex); const hsl = {}; c.getHSL(hsl); c.setHSL(hsl.h, hsl.s, clamp(hsl.l + amt / 255, 0, 1)); return '#' + c.getHexString(); }
+function bandTex(cfg) {
+  const b = cfg.band;
+  return canvasTex(512, 64, (ctx) => {
+    ctx.fillStyle = b.color; ctx.fillRect(0, 0, 512, 64);
+    if (b.type === 'link') {
+      ctx.fillStyle = 'rgba(255,255,255,0.28)'; ctx.fillRect(0, 22, 512, 20);
+      ctx.fillStyle = 'rgba(0,0,0,0.25)'; for (let x = 0; x < 512; x += 16) ctx.fillRect(x, 0, 2, 64);
+      ctx.fillRect(0, 21, 512, 1); ctx.fillRect(0, 42, 512, 1);
+    } else if (b.type === 'president') {
+      for (let x = 0; x < 512; x += 12) for (let l = 0; l < 3; l++) { ctx.fillStyle = 'rgba(255,255,255,0.3)'; rr(ctx, x + (l % 2) * 6 + 1, l * 21 + 2, 10, 18, 5); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(x + (l % 2) * 6, l * 21 + 2, 1, 18); }
+    } else if (b.type === 'mesh') {
+      ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = 1; for (let x = -64; x < 576; x += 5) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 64, 64); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + 64, 0); ctx.lineTo(x, 64); ctx.stroke(); }
+    }
+  });
+}
+function buildWatch(cfg) {
+  const g = new THREE.Group();
+  const metal = std({ color: cfg.metal, metalness: 1, roughness: 0.25, envMapIntensity: 3.2 });
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.0315, 0.0315, 0.02, 48, 1, true).rotateX(Math.PI / 2),
+    std({ map: bandTex(cfg), metalness: 0.95, roughness: 0.3, side: THREE.DoubleSide, envMapIntensity: 3 }));
+  band.scale.y = 0.82; g.add(band);
+  const head = new THREE.Group(); head.position.y = 0.0305; g.add(head);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.0205, 0.0195, 0.011, 48), metal); head.add(body);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const lug = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.006, 0.006), metal); lug.position.set(sx * 0.021, -0.002, sz * 0.0115); head.add(lug);
+  }
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.0034, 0.0034, 0.005, 16).rotateX(Math.PI / 2), metal); crown.position.set(0, 0, -0.0225); head.add(crown);
+  const dial = new THREE.Group(); dial.rotation.y = Math.PI / 2; dial.position.y = 0.0056; head.add(dial);
+  const faceTex = canvasTex(512, 512, (ctx, w) => drawFace(ctx, cfg, w, false));
+  const face = new THREE.Mesh(new THREE.CircleGeometry(0.0205, 64).rotateX(-Math.PI / 2), std({ map: faceTex, roughness: 0.35, metalness: 0.2, envMapIntensity: 1.5 }));
+  dial.add(face);
+  const hm = std({ color: cfg.hands, metalness: 0.7, roughness: 0.3, envMapIntensity: 2, emissive: cfg.hands, emissiveIntensity: 0.15 });
+  const mk = (w, l, y, tail = 0) => { const geo = new THREE.BoxGeometry(w, 0.0005, l + tail).translate(0, 0, -(l - tail) / 2); const piv = new THREE.Group(); piv.position.y = y; const m = new THREE.Mesh(geo, hm); piv.add(m); dial.add(piv); return piv; };
+  const hh = mk(0.0026, 0.0085, 0.0007), mh = mk(0.0017, 0.0132, 0.0013);
+  const sh = (() => { const piv = mk(0.0006, 0.0145, 0.0019, 0.004); if (cfg.dial.style === 'wave') piv.children[0].material = std({ color: 0xdd2222 }); return piv; })();
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.0012, 0.0012, 0.0024, 12), hm); cap.position.y = 0.0012; dial.add(cap);
+  const glass = new THREE.Mesh(new THREE.CircleGeometry(0.0165, 48).rotateX(-Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, roughness: 0.02, metalness: 0, envMapIntensity: 2 }));
+  glass.position.y = 0.0028; dial.add(glass);
+  if (cfg.date && (cfg.dial.style === 'diver' || cfg.dial.style === 'regent')) { // büyüteç (cyclops)
+    const cy = new THREE.Mesh(new THREE.BoxGeometry(0.0055, 0.0012, 0.0045), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.25, roughness: 0 }));
+    cy.position.set(0.0205 * 0.74 * 0.68, 0.0032, 0); dial.add(cy);
+  }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  return { group: g, h: hh, m: mh, s: sh };
+}
+
+// ---------- kollar ----------
+const skinM = new THREE.MeshPhysicalMaterial({ color: 0xe0aa84, roughness: 0.48, sheen: 0.6, sheenColor: new THREE.Color(0xff9a7a), sheenRoughness: 0.55, clearcoat: 0.05 });
+const sleeveM = new THREE.MeshPhysicalMaterial({ color: 0x16171d, roughness: 0.8, sheen: 1, sheenColor: new THREE.Color(0x50505e), sheenRoughness: 0.5 });
+const cuffM = fabric(0xf4f4f0, 0.6);
+const nailM = new THREE.MeshPhysicalMaterial({ color: 0xf3cfbf, roughness: 0.2, clearcoat: 0.8 });
+const goldM = std({ color: 0xe0b84e, metalness: 1, roughness: 0.2, envMapIntensity: 3 });
+const lathe = (prof, seg = 28, open = false) => new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), seg).rotateX(Math.PI / 2);
+function makeArm(left) {
+  const arm = new THREE.Group(), sx = left ? 1 : -1;
+  // önkol: bilekten (z=0) dirseğe (+z)
+  const fore = new THREE.Mesh(lathe([[0.001, -0.004], [0.024, -0.002], [0.027, 0.015], [0.03, 0.045], [0.035, 0.09], [0.038, 0.14], [0.038, 0.2], [0.001, 0.2]]), skinM);
+  fore.scale.y = 0.78; arm.add(fore);
+  const wristBone = new THREE.Mesh(new THREE.SphereGeometry(0.006, 8, 6), skinM); wristBone.position.set(-sx * 0.022, 0.006, 0.012); arm.add(wristBone);
+  // gömlek manşeti + kol düğmesi
+  const cuff = new THREE.Mesh(lathe([[0.041, 0.092], [0.043, 0.096], [0.043, 0.14], [0.041, 0.145]]), cuffM); cuff.material.side = THREE.DoubleSide; cuff.scale.y = 0.86; arm.add(cuff);
+  const link = new THREE.Mesh(new RoundedBoxGeometry(0.01, 0.01, 0.007, 2, 0.002), goldM); link.position.set(-sx * 0.044, 0.006, 0.118); arm.add(link);
+  // ceket kolu
+  const sl = new THREE.Mesh(lathe([[0.049, 0.13], [0.054, 0.135], [0.055, 0.2], [0.058, 0.35], [0.062, 0.6], [0.064, 0.75]], 32), sleeveM);
+  sl.material.side = THREE.DoubleSide; sl.scale.y = 0.92; arm.add(sl);
+  for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.003, 12).rotateZ(Math.PI / 2), std({ color: 0x0a0a0a, roughness: 0.3 })); b.position.set(-sx * 0.055, 0.004, 0.155 + i * 0.013); arm.add(b); }
+  const seam = new THREE.Mesh(new THREE.TorusGeometry(0.0535, 0.0018, 6, 32), sleeveM); seam.position.z = 0.134; seam.scale.y = 0.92; arm.add(seam);
+  // el
+  const hand = new THREE.Group(); arm.add(hand);
+  const wrist = new THREE.Mesh(new THREE.SphereGeometry(0.027, 18, 12), skinM); wrist.scale.set(1.05, 0.72, 0.9); wrist.position.z = -0.004; hand.add(wrist);
+  const palm = new THREE.Mesh(new RoundedBoxGeometry(0.08, 0.025, 0.084, 4, 0.0115), skinM); palm.position.set(0, 0, -0.05); palm.rotation.y = sx * 0.04; hand.add(palm);
+  const backHand = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), skinM); backHand.scale.set(0.038, 0.009, 0.042); backHand.position.set(0, 0.009, -0.052); hand.add(backHand);
+  const fl = [0.068, 0.076, 0.071, 0.056], fx = [0.028, 0.0095, -0.0095, -0.027], fz = [-0.092, -0.095, -0.093, -0.087];
+  const curl = [[-0.2, -0.3, -0.22], [-0.25, -0.32, -0.25], [-0.3, -0.35, -0.25], [-0.35, -0.38, -0.28]];
+  let indexPiv = null;
+  for (let i = 0; i < 4; i++) {
+    const r0 = 0.0095 - i * 0.0005;
+    const kn = new THREE.Mesh(new THREE.SphereGeometry(r0 * 1.15, 12, 8), skinM); kn.position.set(sx * fx[i], 0.004, fz[i] + 0.003); hand.add(kn);
+    let parent = new THREE.Group(); parent.position.set(sx * fx[i], 0.001, fz[i]); parent.rotation.x = curl[i][0]; parent.rotation.y = sx * (0.07 - i * 0.045); hand.add(parent);
+    if (i === 0) indexPiv = parent;
+    const segs = [0.45, 0.32, 0.23];
+    for (let k = 0; k < 3; k++) {
+      const len = fl[i] * segs[k], r = r0 - k * 0.0008;
+      const s = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 4, 12).rotateX(Math.PI / 2), skinM); s.position.z = -len / 2; s.scale.y = 0.88; parent.add(s);
+      if (k === 2) { const n = new THREE.Mesh(new RoundedBoxGeometry(r * 1.45, 0.0022, len * 0.85, 2, 0.001), nailM); n.position.set(0, r * 0.78, -len * 0.55); parent.add(n); break; }
+      const j = new THREE.Group(); j.position.z = -len; j.rotation.x = curl[i][k + 1]; parent.add(j); parent = j;
+    }
+  }
+  // başparmak
+  let tp = new THREE.Group(); tp.position.set(sx * 0.034, -0.006, -0.022); tp.rotation.set(-0.15, -sx * 0.75, sx * 0.35); hand.add(tp);
+  const meta = new THREE.Mesh(new THREE.CapsuleGeometry(0.013, 0.03, 4, 12).rotateX(Math.PI / 2), skinM); meta.position.z = -0.018; tp.add(meta);
+  const tj = new THREE.Group(); tj.position.z = -0.036; tj.rotation.x = -0.15; tj.rotation.y = sx * 0.2; tp.add(tj);
+  const t1 = new THREE.Mesh(new CapsuleGeometryFix(0.0108, 0.024), skinM); t1.position.z = -0.012; tj.add(t1);
+  const tj2 = new THREE.Group(); tj2.position.z = -0.026; tj2.rotation.x = -0.2; tj.add(tj2);
+  const t2 = new THREE.Mesh(new CapsuleGeometryFix(0.0098, 0.018), skinM); t2.position.z = -0.009; tj2.add(t2);
+  const tn = new THREE.Mesh(new RoundedBoxGeometry(0.014, 0.0022, 0.014, 2, 0.001), nailM); tn.position.set(0, 0.008, -0.013); tj2.add(tn);
+  hand.rotation.x = -0.28;
+  arm.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return { arm, hand, index: indexPiv };
+}
+function CapsuleGeometryFix(r, l) { return new THREE.CapsuleGeometry(r, l, 4, 12).rotateX(Math.PI / 2); }
+const LA = makeArm(true), RA = makeArm(false);
+scene.add(LA.arm, RA.arm);
+const CAM = V(0, 1.25, 1.38), CAM_T = V(0, 0.74, -0.05);
+const CAM_LEAN = V(0, 1.0, 0.56), LEAN_T = V(0, 0.775, 0.12);
+const LREST = { pos: V(-0.2, 0.875, 0.8), quat: Q(0.05, -0.45, 0, 'YXZ') };
+const RREST = { pos: V(0.2, 0.875, 0.8), quat: Q(0.05, 0.45, 0, 'YXZ') };
+const LLOOK = (() => {
+  const pos = V(0.02, 1.1, 1.12), Y = CAM.clone().sub(pos).normalize();
+  const up = V(0, 1, 0).sub(Y.clone().multiplyScalar(Y.y)).normalize();
+  const X = up.clone().negate(), Z = new THREE.Vector3().crossVectors(X, Y);
+  const m = new THREE.Matrix4().makeBasis(X, Y, Z);
+  return { pos: pos.sub(Y.clone().multiplyScalar(0.03)), quat: new THREE.Quaternion().setFromRotationMatrix(m) };
+})();
+LA.arm.position.copy(LREST.pos); LA.arm.quaternion.copy(LREST.quat);
+RA.arm.position.copy(RREST.pos); RA.arm.quaternion.copy(RREST.quat);
+let watch = null;
+function equipWatch(id) {
+  const cfg = WATCHES.find(w => w.id === id) || WATCHES[0];
+  if (watch) LA.arm.remove(watch.group);
+  watch = buildWatch(cfg); watch.group.position.z = 0.03; LA.arm.add(watch.group);
+}
+equipWatch(save.equipped);
+
+// ---------- tween sistemi ----------
+const tweens = [];
+function tweenTo(obj, { pos, quat, dur = 400, delay = 0, arc = 0 }) {
+  if (G.skip || G.ff) { if (pos) obj.position.copy(pos); if (quat) obj.quaternion.copy(quat); return Promise.resolve(); }
+  return new Promise(res => tweens.push({ obj, p0: null, q0: null, pos, quat, dur, t: -delay, arc, res }));
+}
+function updateTweens(dt) {
+  for (let i = tweens.length - 1; i >= 0; i--) {
+    const tw = tweens[i]; tw.t += dt; if (tw.t < 0) continue;
+    if (!tw.p0) { tw.p0 = tw.obj.position.clone(); tw.q0 = tw.obj.quaternion.clone(); }
+    const k = Math.min(1, tw.t / tw.dur), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    if (tw.pos) { tw.obj.position.lerpVectors(tw.p0, tw.pos, e); if (tw.arc) tw.obj.position.y += Math.sin(k * Math.PI) * tw.arc; }
+    if (tw.quat) tw.obj.quaternion.slerpQuaternions(tw.q0, tw.quat, e);
+    if (k >= 1) { tweens.splice(i, 1); tw.res(); }
+  }
+}
+
+// ================= oyun durumu =================
+const G = { mode: 'lobby', players: [], dealer: -1, board: [], boardMeshes: [], deck: [], currentBet: 0, minRaise: 0, raises: 0, inHand: false, leaveReq: false,
+  peek: true, look: false, lean: false, skip: false, ff: false, leanK: 0, table: null, casino: null, potShown: 0, revealed: false, actor: -1, humanResolve: null, running: false };
+const human = () => G.players[0];
+const notFolded = () => G.players.filter(p => !p.folded);
+const canAct = () => G.players.filter(p => !p.folded && !p.allIn);
+const potTotal = () => G.players.reduce((s, p) => s + p.total, 0);
+const nextIdx = (i, pred) => { for (let k = 1; k <= 6; k++) { const j = (i + k) % 6; if (pred(G.players[j])) return j; } return -1; };
+function makeAI(seat, stack) {
+  const used = new Set(G.players.filter(Boolean).map(p => p.name)); let name;
+  const look = randomLook(), NL = look.fem ? NAMES_F : NAMES_M;
+  do { name = NL[Math.floor(rnd() * NL.length)]; } while (used.has(name));
+  const sk = G.casino.skill;
+  return { seat, name, human: false, stack, hole: [], cards: [], folded: false, allIn: false, bet: 0, betShown: 0, total: 0, acted: false, last: '',
+    look, pers: { tight: rnd(), aggr: rnd(), bluff: rnd() * (0.4 + sk * 0.6), skill: clamp(sk + (rnd() - 0.5) * 0.25, 0, 1) },
+    color: SHIRTS[Math.floor(rnd() * SHIRTS.length)], skin: SKINS[Math.floor(rnd() * SKINS.length)] };
+}
+const aiBuyin = () => { const t = G.table; return Math.max(t.bb * 20, Math.round(t.buyin * (0.6 + rnd() * 1.0) / t.bb) * t.bb); };
+
+// ---------- etiketler ----------
+const labelEls = [];
+for (let i = 0; i < 6; i++) { const d = document.createElement('div'); d.className = 'seat hidden'; $('#labels').appendChild(d); labelEls.push(d); }
+function updateLabels() {
+  const P = G.players;
+  for (let i = 1; i < 6; i++) {
+    const p = P[i], el = labelEls[i];
+    if (!p || G.mode !== 'game') { el.classList.add('hidden'); continue; }
+    el.classList.remove('hidden');
+    el.className = 'seat' + (G.actor === i ? ' active' : '') + (p.folded && G.inHand ? ' folded' : '') + (p.win ? ' win' : '');
+    el.innerHTML = `<b>${p.name}${G.dealer === i ? '<span class="dchip">D</span>' : ''}</b><span class="st">${fmt(p.stack)}</span><div class="la">${G.actor === i ? tr('thinking') : (actText(p.last) || '&nbsp;')}</div>`;
+  }
+  const h = human(); if (!h) return;
+  $('#meStack').textContent = fmt(h.stack);
+  $('#meD').innerHTML = G.dealer === 0 ? '<span class="dchip">D</span>' : '';
+  $('#meCards').innerHTML = h.hole.length && !h.folded ? h.hole.map(cardHtml).join(' ') : '';
+  let hd = '';
+  if (h.hole.length === 2 && !h.folded) {
+    if (G.board.length >= 3) hd = handDesc(evalHand(h.hole.concat(G.board)));
+    else { const [a, b] = h.hole; hd = rankOf(a) === rankOf(b) ? tr('pocket', rankOf(a)) : (suitOf(a) === suitOf(b) ? tr('suited') : tr('offsuit')); }
+  } else if (h.folded && G.inHand) hd = tr('you_folded');
+  $('#meHand').textContent = hd;
+  $('#pot').textContent = 'Pot: ' + fmt(potTotal());
+  $('#boardTxt').innerHTML = G.board.map(cardHtml).join('');
+  updateFF();
+  $('#me').style.borderColor = h.win ? '#5f5' : (G.actor === 0 ? '#e8c66d' : '#c9a45c66');
+}
+function positionLabels() {
+  const v = new THREE.Vector3();
+  for (let i = 1; i < 6; i++) {
+    const el = labelEls[i]; if (el.classList.contains('hidden')) continue;
+    v.copy(seatPt(i, 1.12, 0.98)).project(camera);
+    if (v.z > 1) { el.style.display = 'none'; continue; } el.style.display = '';
+    el.style.left = ((v.x + 1) / 2 * innerWidth) + 'px'; el.style.top = ((1 - v.y) / 2 * innerHeight) + 'px';
+  }
+}
+function log(msg) { const l = $('#log'); if (!l) return; const d = document.createElement('div'); d.innerHTML = msg; l.appendChild(d); while (l.children.length > 60) l.firstChild.remove(); l.scrollTop = 1e9; }
+function banner(html, ms = 0) { const b = $('#banner'); b.innerHTML = html; b.classList.remove('hidden'); if (ms) setTimeout(() => b.classList.add('hidden'), ms); }
+function refreshPiles() {
+  for (const p of G.players) { setPile('s' + p.seat, p.stack, stackPos(p.seat)); setPile('b' + p.seat, p.betShown, betPos(p.seat)); }
+  setPile('pot', G.potShown, potPos());
+}
+
+// ---------- kart pozları ----------
+function seatCardPose(i, idx, faceUp) {
+  const t = seatTheta(i), pos = seatPt(i, 0.66, TOP + 0.001 + idx * 0.0012).add(tangent(i).multiplyScalar((idx - 0.5) * 0.05));
+  const yaw = Math.PI / 2 - t + (idx - 0.5) * 0.12;
+  return { pos, quat: faceUp ? Q(0, yaw, 0) : Q(0, yaw, Math.PI) };
+}
+function humanPeekPose(idx) { return { pos: V(0.035 + idx * 0.045, 0.905 + idx * 0.002, 0.68 + idx * 0.004), quat: Q(1.08, -0.12 + idx * 0.2, 0) }; }
+function humanCardsToPose() {
+  const h = human(); if (!h || !h.cards.length || h.folded || G.revealed) return;
+  h.cards.forEach((m, i) => tweenTo(m, G.peek ? { ...humanPeekPose(i), dur: 350 } : { ...seatCardPose(0, i, false), dur: 350 }));
+}
+function boardPose(i) { return { pos: V((i - 2) * 0.106, TOP + 0.001, 0.15), quat: Q(0, 0, 0) }; }
+async function dealTo(p, r, c, delay) {
+  const m = makeCard(c); m.position.copy(deckPos()); m.quaternion.copy(Q(0, 0.3, Math.PI)); scene.add(m); p.cards[r] = m;
+  setTimeout(sndCard, delay);
+  await tweenTo(m, { ...seatCardPose(p.seat, r, false), dur: 330, delay, arc: 0.06 });
+}
+async function dealBoard(c, i) {
+  const m = makeCard(c); m.position.copy(deckPos()); m.quaternion.copy(Q(0, 0.3, Math.PI)); m.scale.setScalar(1.45); scene.add(m); G.boardMeshes.push(m);
+  sndCard(); await tweenTo(m, { ...boardPose(i), dur: 420, arc: 0.08 });
+}
+function muck(p) {
+  for (const m of p.cards) {
+    tweenTo(m, { pos: V(0.3 + (rnd() - 0.5) * 0.06, TOP + 0.003, -0.3 + (rnd() - 0.5) * 0.04), quat: Q(0, rnd() * 3, Math.PI), dur: 380, arc: 0.04 }).then(() => scene.remove(m));
+  }
+  p.cards = [];
+}
+async function revealAll() {
+  G.revealed = true; const ps = []; Music.bump(0.35);
+  for (const p of notFolded()) p.cards.forEach((m, i) => ps.push(tweenTo(m, { ...seatCardPose(p.seat, i, true), dur: 450, arc: p.human ? 0.03 : 0.05 })));
+  sndCard(); await Promise.all(ps);
+}
+function clearCards() {
+  for (const p of G.players) { for (const m of p.cards) scene.remove(m); p.cards = []; }
+  for (const m of G.boardMeshes) scene.remove(m); G.boardMeshes = [];
+}
+async function flyChips(from, to, amt, dur = 380) {
+  if (amt <= 0) return; const g = chipPile(amt); g.position.copy(from); scene.add(g); sndChip();
+  await tweenTo(g, { pos: to, dur, arc: 0.05 }); scene.remove(g);
+}
+async function chipsIn(p, amt) {
+  if (amt <= 0) return;
+  p.stack -= amt; p.bet += amt; p.total += amt; if (p.stack === 0) p.allIn = true;
+  refreshPiles(); updateLabels();
+  await flyChips(stackPos(p.seat), betPos(p.seat), amt, 300);
+  p.betShown = p.bet; refreshPiles();
+}
+async function collectBets() {
+  const ps = [];
+  for (const p of G.players) if (p.betShown > 0) { const a = p.betShown; p.betShown = 0; ps.push(flyChips(betPos(p.seat), potPos(), a, 420)); }
+  for (const p of G.players) p.bet = 0;
+  refreshPiles(); await Promise.all(ps);
+  G.potShown = potTotal(); refreshPiles();
+}
+
+// ================= oyun akışı =================
+async function postBlind(p, amt, tag) { const a = Math.min(amt, p.stack); await chipsIn(p, a); p.last = { k: tag === 'KB' ? 'sb' : 'bb', a }; }
+async function playHand() {
+  const P = G.players, t = G.table;
+  for (let i = 1; i < 6; i++) if (P[i].stack <= 0) { const old = P[i].name; P[i] = null; P[i] = makeAI(i, aiBuyin()); placeAvatar(i, P[i]); log(`<i>${old} masadan ayrıldı, ${P[i].name} oturdu.</i>`); }
+  clearCards();
+  for (const p of P) Object.assign(p, { hole: [], cards: [], folded: p.stack <= 0, allIn: false, bet: 0, betShown: 0, total: 0, acted: false, last: '', win: false });
+  G.skip = false; G.ff = false;
+  G.board = []; G.potShown = 0; G.inHand = true; G.revealed = false; G.actor = -1;
+  $('#banner').classList.add('hidden');
+  G.dealer = nextIdx(G.dealer, p => p.stack > 0);
+  dealerBtn.visible = true;
+  const dp = seatPt(G.dealer, 0.66).add(tangent(G.dealer).multiplyScalar(G.dealer === 0 ? -0.2 : -0.13)); dp.y = TOP + 0.005;
+  tweenTo(dealerBtn, { pos: dp, dur: 500, arc: 0.04 });
+  refreshPiles(); updateLabels();
+  G.deck = shuffledDeck();
+  const live = notFolded().length;
+  const isLive = p => !p.folded;
+  let sbI, bbI;
+  if (live === 2) { sbI = G.dealer; bbI = nextIdx(sbI, isLive); } else { sbI = nextIdx(G.dealer, isLive); bbI = nextIdx(sbI, isLive); }
+  log(`<span class="gold">— El başladı · Kör ${fmt(t.sb)}/${fmt(t.bb)} —</span>`);
+  await postBlind(P[sbI], t.sb, 'KB'); await postBlind(P[bbI], t.bb, 'BB');
+  G.currentBet = t.bb; G.minRaise = t.bb; G.raises = 0;
+  const order = []; let i = nextIdx(G.dealer, isLive); for (let k = 0; k < live; k++) { order.push(i); i = nextIdx(i, isLive); }
+  const ps = []; let d = 0;
+  for (let r = 0; r < 2; r++) for (const s of order) { const c = G.deck.pop(); P[s].hole.push(c); ps.push(dealTo(P[s], r, c, d)); d += 110; }
+  await Promise.all(ps);
+  humanCardsToPose(); updateLabels();
+  await bettingRound(nextIdx(bbI, isLive));
+  for (const n of [3, 1, 1]) {
+    if (notFolded().length < 2) break;
+    await collectBets();
+    if (canAct().length < 2 && !G.revealed) await revealAll();
+    G.deck.pop(); // yakma kartı
+    for (let k = 0; k < n; k++) { const c = G.deck.pop(); G.board.push(c); await dealBoard(c, G.board.length - 1); }
+    log('Masa: ' + G.board.map(cardHtml).join(' '));
+    G.currentBet = 0; G.minRaise = t.bb; G.raises = 0;
+    for (const p of P) { p.acted = false; if (!p.folded && !p.allIn) p.last = ''; }
+    updateLabels();
+    if (canAct().length >= 2) await bettingRound(nextIdx(G.dealer, isLive)); else if (!G.skip && !G.ff) await sleep(800);
+  }
+  await collectBets();
+  await showdown();
+  G.inHand = false; G.actor = -1; updateLabels();
+}
+function roundDone() { return G.players.every(p => p.folded || p.allIn || (p.acted && p.bet === G.currentBet)); }
+async function bettingRound(start) {
+  let i = start, guard = 0;
+  while (guard++ < 300) {
+    if (notFolded().length <= 1 || roundDone()) return;
+    const p = G.players[i];
+    if (!p.folded && !p.allIn) {
+      const toCall = G.currentBet - p.bet;
+      if (!p.acted || toCall > 0) {
+        if (toCall <= 0 && canAct().length === 1) p.acted = true;
+        else {
+          G.actor = i; updateLabels();
+          const a = p.human ? await humanAction(p) : await aiAction(p);
+          G.actor = -1; await applyAction(p, a);
+        }
+      }
+    }
+    i = (i + 1) % 6;
+  }
+}
+async function applyAction(p, a) {
+  const toCall = G.currentBet - p.bet; let txt = '';
+  if (a.type === 'fold') { p.folded = true; txt = { k: 'fold' }; muck(p); sndCard(); if (p.human && notFolded().length > 1 && save.autoSkip) skipHand(); }
+  else if (a.type === 'check' || ((a.type === 'call') && toCall <= 0)) txt = { k: 'check' };
+  else if (a.type === 'call' || (a.type === 'raise' && a.to <= G.currentBet)) { const amt = Math.min(toCall, p.stack); await chipsIn(p, amt); txt = p.allIn ? { k: 'allin', a: p.bet } : { k: 'call', a: amt }; }
+  else {
+    const to = Math.min(a.to, p.bet + p.stack), was = G.currentBet;
+    await chipsIn(p, to - p.bet);
+    const inc = p.bet - was; if (inc >= G.minRaise) G.minRaise = inc;
+    G.currentBet = p.bet; G.raises++;
+    for (const o of G.players) if (o !== p && !o.folded && !o.allIn) o.acted = false;
+    txt = p.allIn ? { k: 'allin', a: p.bet } : { k: was === 0 ? 'bet' : 'raise', a: p.bet };
+  }
+  p.acted = true; p.last = txt;
+  if (!p.human && a.type !== 'check' && a.type !== 'fold') gesture(p.seat);
+  if (p.human && a.type !== 'fold' && save.autoFF && notFolded().length > 1) skipToMe();
+  if (p.allIn) Music.bump(p.human || !human().folded ? 0.45 : 0.2);
+  updateLabels();
+}
+async function showdown() {
+  const P = G.players, cont = notFolded(), totalPot = potTotal(); const results = new Map();
+  if (cont.length === 1) {
+    results.set(cont[0], totalPot);
+    banner(`${cont[0].human ? tr('won_you') : tr('won_x', cont[0].name)}<small>${fmt(totalPot)} · ${tr('all_folded')}</small>`);
+  } else {
+    if (!G.revealed) await revealAll();
+    for (const p of cont) { p.score = evalHand(p.hole.concat(G.board)); p.last = { hand: p.score }; }
+    const levels = [...new Set(cont.map(p => p.total))].sort((a, b) => a - b);
+    let prev = 0, dist = 0; const pots = [];
+    for (const L of levels) { let amt = 0; for (const p of P) amt += Math.max(0, Math.min(p.total, L) - prev); pots.push({ amt, elig: cont.filter(p => p.total >= L) }); prev = L; dist += amt; }
+    if (totalPot > dist) pots[pots.length - 1].amt += totalPot - dist;
+    let lines = [], hw = false;
+    pots.forEach((pot, pi) => {
+      if (pot.amt <= 0) return;
+      const best = Math.max(...pot.elig.map(p => p.score));
+      const ws = pot.elig.filter(p => p.score === best).sort((a, b) => ((a.seat - G.dealer + 5) % 6) - ((b.seat - G.dealer + 5) % 6));
+      const share = Math.floor(pot.amt / ws.length); let rem = pot.amt - share * ws.length;
+      for (const w of ws) { const a = share + (rem > 0 ? 1 : 0); if (rem > 0) rem--; results.set(w, (results.get(w) || 0) + a); }
+      if (pot.elig.length > 1) { if (ws.some(w => w.human)) hw = true; lines.push(`${ws.map(w => w.human ? tr('you') : w.name).join(' & ')} — ${handDesc(best)} (${pi === 0 ? tr('main_pot') : tr('side_pot')} ${fmt(pot.amt)})`); }
+    });
+    banner(`${hw ? tr('you_win') : tr('showdown')}<small>${lines.join('<br>')}</small>`);
+  }
+  G.potShown = 0; refreshPiles(); Music.calm();
+  await Promise.all([...results].map(([p, a]) => flyChips(potPos(), stackPos(p.seat), a, 520)));
+  for (const [p, a] of results) { p.stack += a; p.win = true; }
+  refreshPiles(); updateLabels();
+  const wasSkip = G.skip; G.skip = false; G.ff = false; updateFF();
+  await sleep(G.leaveReq ? 1200 : wasSkip ? 1800 : 3000);
+}
+
+// ---------- yapay zekâ ----------
+async function aiAction(p) {
+  const h = human(), fast = h.folded || h.allIn || G.leaveReq;
+  if (!G.skip && !G.ff) await sleep((fast ? 250 : 650) + rnd() * (fast ? 300 : 900));
+  const t = G.table, toCall = G.currentBet - p.bet, pot = potTotal(), street = G.board.length;
+  const nOpp = notFolded().length - 1, sk = p.pers.skill, { tight, aggr, bluff } = p.pers;
+  let eq = equity(p.hole, G.board, Math.min(nOpp, 4), Math.round(160 + sk * 380));
+  eq = clamp(eq + (rnd() - 0.5) * 0.24 * (1 - sk), 0, 1);
+  const rel = eq * (nOpp + 1), maxTo = p.bet + p.stack;
+  const othersCanAct = G.players.some(o => o !== p && !o.folded && !o.allIn);
+  const canRaise = maxTo > G.currentBet && othersCanAct && G.raises < 4;
+  const minTo = G.currentBet === 0 ? t.bb : G.currentBet + G.minRaise;
+  const sizeTo = f => {
+    let to = street === 0 ? Math.max(minTo, G.currentBet * (2.5 + rnd() * 0.9) + (G.players.filter(o => o.bet > 0 && o !== p).length - 1) * t.bb * 0.5)
+      : G.currentBet + Math.max(G.minRaise, (pot + toCall) * f);
+    to = Math.max(minTo, Math.round(to / t.sb) * t.sb);
+    if (to > p.bet + p.stack * 0.6) to = maxTo;
+    return Math.min(to, maxTo);
+  };
+  const R = to => ({ type: 'raise', to });
+  if (canRaise && street >= 1 && eq > 0.86 && rnd() < 0.25 + aggr * 0.25) return R(maxTo);
+  if (toCall <= 0) {
+    if (canRaise && (rel > 1.45 - aggr * 0.35 || eq > 0.68) && rnd() < 0.45 + aggr * 0.45) return R(sizeTo(0.45 + rnd() * 0.45));
+    if (canRaise && street > 0 && nOpp <= 2 && rnd() < bluff * 0.25) return R(sizeTo(0.35 + rnd() * 0.3));
+    return { type: 'check' };
+  }
+  const price = toCall / (pot + toCall), deep = toCall < p.stack * 0.25;
+  let need = street === 0 ? price * (deep ? 0.5 : 0.95) : price * (deep ? 0.85 : 1.0);
+  need += tight * 0.05 * sk;
+  const gate = street === 0 ? rel >= 0.8 + tight * 0.45 - (toCall <= t.bb ? 0.15 : 0) : true;
+  if (canRaise && (eq > 0.7 || rel > 2.1) && rnd() < 0.3 + aggr * 0.5) return R(sizeTo(0.55 + rnd() * 0.45));
+  if (eq >= need && gate) return { type: 'call' };
+  if (canRaise && toCall < pot * 0.6 && rnd() < bluff * 0.07) return R(sizeTo(0.6));
+  if (street === 0 && toCall <= t.bb && rnd() < 0.35 - tight * 0.3) return { type: 'call' };
+  if (toCall <= pot * 0.12 && rnd() < 0.5) return { type: 'call' };
+  return { type: 'fold' };
+}
+
+// ---------- insan oyuncu ----------
+let actCtx = null;
+function humanAction(p) {
+  if (G.leaveReq) return Promise.resolve({ type: 'fold' });
+  return new Promise(res => {
+    G.humanResolve = res; G.ff = false; updateFF();
+    { const r = (G.currentBet - p.bet) / (p.stack + 1); Music.bump(r > 0.5 ? 0.4 : r > 0.2 ? 0.22 : potTotal() > p.stack ? 0.12 : 0); }
+    const t = G.table, toCall = G.currentBet - p.bet, maxTo = p.bet + p.stack, pot = potTotal();
+    const others = G.players.some(o => o !== p && !o.folded && !o.allIn);
+    const minTo = Math.min(maxTo, G.currentBet === 0 ? t.bb : G.currentBet + G.minRaise);
+    const canRaise = maxTo > G.currentBet && others;
+    actCtx = { toCall, maxTo, minTo, canRaise, pot };
+    $('#btnCall').textContent = toCall <= 0 ? tr('b_check') : (toCall >= p.stack ? tr('b_callall', fmt(p.stack)) : tr('b_call', fmt(toCall)));
+    const rg = $('#raiseRange'); rg.min = minTo; rg.max = maxTo; rg.step = t.sb; rg.value = minTo;
+    for (const id of ['#raiseRange', '#btnRaise', '#pMin', '#pHalf', '#pPot', '#pAll']) $(id).disabled = !canRaise;
+    setRaise(minTo);
+    $('#actions').classList.remove('hidden');
+    if (save.sound) noise(0.05, 900, 0.3);
+  });
+}
+function setRaise(v) {
+  if (!actCtx) return; v = clamp(Math.round(v), actCtx.minTo, actCtx.maxTo); $('#raiseRange').value = v;
+  $('#raiseVal').textContent = fmt(v);
+  $('#btnRaise').textContent = tr('b_raise', fmt(v), v >= actCtx.maxTo, G.currentBet === 0);
+}
+function act(a) { if (!G.humanResolve) return; const r = G.humanResolve; G.humanResolve = null; actCtx = null; $('#actions').classList.add('hidden'); r(a); updateFF(); }
+$('#raiseRange').oninput = e => setRaise(+e.target.value);
+$('#pMin').onclick = () => setRaise(actCtx.minTo);
+$('#pHalf').onclick = () => setRaise(G.currentBet + (actCtx.pot + actCtx.toCall) * 0.5);
+$('#pPot').onclick = () => setRaise(G.currentBet + (actCtx.pot + actCtx.toCall));
+$('#pAll').onclick = () => setRaise(actCtx.maxTo);
+$('#btnFold').onclick = () => act({ type: 'fold' });
+$('#btnCall').onclick = () => act({ type: actCtx && actCtx.toCall > 0 ? 'call' : 'check' });
+$('#btnRaise').onclick = () => act({ type: 'raise', to: +$('#raiseRange').value });
+function togglePeek() { G.peek = !G.peek; $('#btnPeek').classList.toggle('on', G.peek); humanCardsToPose(); }
+function toggleLean() {
+  G.lean = !G.lean; if (G.lean && G.look) toggleLook();
+  $('#btnLean').classList.toggle('on', G.lean);
+}
+$('#btnLean').onclick = toggleLean;
+const finishTweens = () => { for (const tw of tweens) tw.t = Math.max(tw.t, tw.dur); };
+function skipHand() { if (!G.inHand || !human() || !human().folded) return; G.skip = true; finishTweens(); updateFF(); }
+function skipToMe() { const h = human(); if (!G.inHand || !h || h.folded || G.humanResolve) return; G.ff = true; finishTweens(); updateFF(); }
+function skipAny() { const h = human(); if (h && h.folded) skipHand(); else skipToMe(); }
+// tek akıllı buton: pas verdiysen "Eli Atla", eldeysen ve sıra başkasındaysa "Sırama Atla"
+function updateFF() {
+  const b = $('#btnSkip'), h = human();
+  const show = G.mode === 'game' && G.inHand && h && !G.humanResolve && !G.skip && !G.ff && notFolded().length > 1 && !G.leaveReq;
+  b.classList.toggle('hidden', !show);
+  if (show) b.textContent = h.folded ? tr('sk_hand') : (h.allIn ? tr('sk_end') : tr('sk_me'));
+}
+$('#btnSkip').onclick = skipAny;
+$('#btnSet').onclick = (e) => { e.stopPropagation(); $('#settings').classList.toggle('hidden'); };
+addEventListener('click', e => { if (!e.target.closest('#settings') && !e.target.closest('#btnSet')) $('#settings').classList.add('hidden'); });
+$('#optSound').checked = save.sound; $('#optSound').onchange = e => { save.sound = e.target.checked; persist(); };
+$('#optMusic').checked = Music.on; $('#optMusic').onchange = e => { if (e.target.checked !== Music.on) Music.toggle(); };
+$('#optAutoSkip').checked = !!save.autoSkip; $('#optAutoSkip').onchange = e => { save.autoSkip = e.target.checked; persist(); };
+$('#optAutoFF').checked = !!save.autoFF; $('#optAutoFF').onchange = e => { save.autoFF = e.target.checked; persist(); };
+function toggleLook() {
+  if (!G.look && G.lean) toggleLean();
+  G.look = !G.look; $('#btnWatch').classList.toggle('on', G.look);
+  const p = G.look ? LLOOK : LREST; tweenTo(LA.arm, { ...p, dur: 650 });
+  LA.hand.rotation.x = G.look ? -0.05 : -0.28;
+}
+$('#btnPeek').onclick = togglePeek; $('#btnWatch').onclick = toggleLook;
+$('#btnLeave').onclick = () => {
+  if (!G.inHand) { leaveTable(); return; }
+  G.leaveReq = true; $('#btnLeave').innerHTML = `⏳<small>${tr('leave_wait')}</small>`; $('#btnLeave').disabled = true; banner(tr('leave_banner'), 2000);
+  if (G.humanResolve) act({ type: 'fold' });
+};
+addEventListener('keydown', e => {
+  if (G.mode !== 'game' || e.repeat) return;
+  const k = e.key.toLowerCase();
+  if (k === ' ') { e.preventDefault(); togglePeek(); }
+  else if (k === 'w') toggleLook();
+  else if (k === 'b') toggleLean();
+  else if (k === 'n') skipAny();
+  else if (G.humanResolve) {
+    if (k === 'f') act({ type: 'fold' });
+    else if (k === 'c') $('#btnCall').click();
+    else if (k === 'r' && actCtx.canRaise) $('#btnRaise').click();
+  }
+});
+// sol kola tıklayınca saate bak
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+renderer.domElement.addEventListener('click', e => {
+  if (G.mode !== 'game') return;
+  mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(mouse, camera);
+  if (ray.intersectObject(LA.arm, true).length) toggleLook();
+  else if (human() && human().cards.length && ray.intersectObjects(human().cards, true).length) togglePeek();
+});
+let mx = 0, my = 0, smx = 0, smy = 0;
+addEventListener('mousemove', e => { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; });
+
+// ---------- modal ----------
+function modal(title, html, buttons) {
+  return new Promise(res => {
+    const box = $('#modal .box'); box.innerHTML = `<h3>${title}</h3><div>${html}</div><div class="btns"></div>`;
+    buttons.forEach(([label, val, dis]) => { const b = document.createElement('button'); b.textContent = label; b.disabled = !!dis; b.onclick = () => { $('#modal').classList.add('hidden'); res(val); }; box.querySelector('.btns').appendChild(b); });
+    $('#modal').classList.remove('hidden');
+  });
+}
+
+// ---------- masaya giriş / çıkış ----------
+function setTinfo() { const c = G.casino, t = G.table; if (!c) return; $('#tinfo').innerHTML = `<b class="gold">${L_(c)}</b> · ${L_(t)}<br>${tr('blinds')} ${fmt(t.sb)}/${fmt(t.bb)} · ${tr('bank')} <span id="bankLbl">${fmt(save.bank)}</span>`; }
+async function enterTable(ci, ti) {
+  const c = CASINOS[ci], t = c.tables[ti];
+  if (save.bank < t.buyin + t.fee) return;
+  save.bank -= t.buyin + t.fee; persist();
+  G.casino = c; G.table = t; backColor = c.theme.back;
+  $('#lobby').innerHTML = `<h1 style="text-align:center;margin-top:30vh">${tr('preparing')}</h1>`;
+  await humanReady;
+  buildRoom(c);
+  G.players = [];
+  G.players[0] = { seat: 0, name: tr('you'), human: true, stack: t.buyin, hole: [], cards: [], folded: false, allIn: false, bet: 0, betShown: 0, total: 0, acted: false, last: '' };
+  for (let i = 1; i < 6; i++) { G.players[i] = makeAI(i, aiBuyin()); placeAvatar(i, G.players[i]); }
+  G.dealer = secureInt(6); G.leaveReq = false; G.mode = 'game';
+  $('#btnLeave').innerHTML = `🚪<small>${tr('leave_s')}</small>`; $('#btnLeave').disabled = false; $('#btnPeek').classList.toggle('on', G.peek);
+  banner(`${L_(c)} · ${L_(t)}<small>${tr('welcome', fmt(t.fee))}</small>`, 2500);
+  setTinfo();
+  $('#lobby').classList.add('hidden'); $('#market').classList.add('hidden'); $('#hud').classList.remove('hidden');
+  LA.arm.visible = RA.arm.visible = true;
+  refreshPiles(); updateLabels();
+  G.running = true; Music.table(ci * 2 + ti);
+  while (G.running) {
+    await playHand();
+    if (G.leaveReq) { leaveTable(); return; }
+    const h = human();
+    if (h.stack <= 0) {
+      const can = save.bank >= t.buyin;
+      const r = await modal(tr('bust_t'), tr('bust_b', fmt(t.buyin), fmt(save.bank)), [[tr('rebuy'), 'rebuy', !can], [tr('to_lobby'), 'leave']]);
+      if (r === 'rebuy') { save.bank -= t.buyin; h.stack = t.buyin; persist(); $('#bankLbl').textContent = fmt(save.bank); refreshPiles(); updateLabels(); }
+      else { leaveTable(); return; }
+    }
+  }
+}
+function leaveTable() {
+  const h = human(); const back = h ? h.stack : 0;
+  save.bank += back; persist();
+  G.running = false; G.mode = 'lobby'; G.inHand = false; G.players = [];
+  clearCards(); clearPiles(); clearAvatars(); dealerBtn.visible = false;
+  if (G.look) toggleLook(); LA.arm.visible = RA.arm.visible = false;
+  $('#hud').classList.add('hidden'); $('#actions').classList.add('hidden');
+  labelEls.forEach(e => e.classList.add('hidden'));
+  if (G.lean) toggleLean(); Music.lobby();
+  showLobby(back > 0 ? tr('left_with', fmt(back)) : '');
+}
+
+// ---------- lobi ----------
+function showLobby(msg = '') {
+  G.mode = 'lobby';
+  const minNeed = CASINOS[0].tables[0].buyin + CASINOS[0].tables[0].fee;
+  const el = $('#lobby'); el.classList.remove('hidden'); $('#market').classList.add('hidden');
+  el.innerHTML = `
+  <div class="head"><div><h1>ROYAL HOLD'EM</h1><div style="color:#aaa">${tr('lobby_sub')}</div></div>
+  <div style="text-align:right"><div class="langRow" style="justify-content:flex-end;margin-bottom:6px"><button class="langBtn ${LANG === 'tr' ? 'on' : ''}" data-lang="tr">TR</button><button class="langBtn ${LANG === 'en' ? 'on' : ''}" data-lang="en">EN</button></div>
+  <div class="bank">${tr('bank_x', fmt(save.bank))}</div><div style="font-size:12px;color:#999">${tr('best_x', fmt(save.best))}</div>
+  <div style="margin-top:8px;display:flex;gap:8px;justify-content:flex-end"><button id="goMarket">${tr('market_btn')}</button><button id="resetBtn">${tr('reset_btn')}</button></div></div></div>
+  ${msg ? `<div style="margin-bottom:14px;color:#9f9">${msg}</div>` : ''}
+  ${save.bank < minNeed ? `<div class="casino" style="margin-bottom:16px">${tr('broke')} <button id="helpBtn">${tr('help_btn')}</button></div>` : ''}
+  <div class="casinos">${CASINOS.map((c, ci) => `
+    <div class="casino"><h2><span class="sw" style="background:${c.theme.felt}"></span>${L_(c)}</h2><p>${LD(c)}<br>${tr('skill')}: ${'★'.repeat(Math.round(c.skill * 4 + 1))}</p>
+    ${c.tables.map((t, ti) => { const need = t.buyin + t.fee, ok = save.bank >= need; return `
+      <div class="tbl"><div><div class="n">${L_(t)}</div><div class="d">${tr('tbl_d', fmt(t.sb), fmt(t.bb), fmt(t.buyin), fmt(t.fee), fmt(t.bb * 12))}</div></div>
+      <button data-c="${ci}" data-t="${ti}" ${ok ? '' : 'disabled'}>${ok ? tr('sit') : tr('need', fmt(need))}</button></div>`; }).join('')}
+    </div>`).join('')}</div>
+  <div class="info">${tr('info')}</div>`;
+  el.querySelectorAll('button[data-c]').forEach(b => b.onclick = () => enterTable(+b.dataset.c, +b.dataset.t));
+  $('#goMarket').onclick = showMarket;
+  $('#resetBtn').onclick = async () => { if (await modal(tr('reset_t'), tr('reset_b'), [[tr('reset_yes'), true], [tr('reset_no'), false]])) { save = { bank: 1500, owned: ['diver_steel'], equipped: 'diver_steel', helps: 0, best: 1500, sound: save.sound, lang: LANG }; persist(); equipWatch(save.equipped); showLobby(); } };
+  const hb = $('#helpBtn'); if (hb) hb.onclick = () => { save.bank += 500; save.helps++; persist(); showLobby(tr('help_added')); };
+}
+function showMarket() {
+  const el = $('#market'); el.classList.remove('hidden'); $('#lobby').classList.add('hidden');
+  el.innerHTML = `<div class="head"><div><h1>${tr('mk_title')}</h1><div style="color:#aaa">${tr('mk_sub')}</div></div>
+  <div style="text-align:right"><div class="langRow" style="justify-content:flex-end;margin-bottom:6px"><button class="langBtn ${LANG === 'tr' ? 'on' : ''}" data-lang="tr">TR</button><button class="langBtn ${LANG === 'en' ? 'on' : ''}" data-lang="en">EN</button></div><div class="bank">${tr('bank_x', fmt(save.bank))}</div><button id="backLobby" style="margin-top:8px">${tr('mk_back')}</button></div></div>
+  <div class="watches">${WATCHES.map(w => { const own = save.owned.includes(w.id), eq = save.equipped === w.id; return `
+    <div class="watch ${eq ? 'eq' : ''}"><canvas width="200" height="250" data-w="${w.id}"></canvas><div class="nm">${L_(w)}</div>
+    <div class="pr">${own ? (eq ? tr('mk_eq') : tr('mk_own')) : fmt(w.price)}</div>
+    ${own ? `<button data-eq="${w.id}" ${eq ? 'disabled' : ''}>${eq ? tr('mk_onwrist') : tr('mk_wear')}</button>` : `<button data-buy="${w.id}" ${save.bank >= w.price ? '' : 'disabled'}>${tr('mk_buy')}</button>`}</div>`; }).join('')}</div>`;
+  el.querySelectorAll('canvas[data-w]').forEach(cv => drawPreview(cv, WATCHES.find(w => w.id === cv.dataset.w)));
+  $('#backLobby').onclick = () => showLobby();
+  el.querySelectorAll('[data-eq]').forEach(b => b.onclick = () => { save.equipped = b.dataset.eq; persist(); equipWatch(save.equipped); showMarket(); });
+  el.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { const w = WATCHES.find(x => x.id === b.dataset.buy); if (save.bank < w.price) return; save.bank -= w.price; save.owned.push(w.id); save.equipped = w.id; persist(); equipWatch(w.id); showMarket(); });
+}
+function drawPreview(cv, w) {
+  const ctx = cv.getContext('2d'), W = cv.width, H = cv.height, S = 170;
+  const bc = w.band.color;
+  const bg = ctx.createLinearGradient(0, 0, W, 0); bg.addColorStop(0, shade(bc, -50)); bg.addColorStop(0.5, shade(bc, 25)); bg.addColorStop(1, shade(bc, -50));
+  ctx.fillStyle = bg; ctx.fillRect(W / 2 - 42, 0, 84, H);
+  ctx.fillStyle = 'rgba(0,0,0,0.2)'; for (let y = 0; y < H; y += 14) ctx.fillRect(W / 2 - 42, y, 84, 1.5);
+  ctx.fillStyle = w.metalCss; ctx.fillRect(W / 2 - 58, H / 2 - 95, 116, 190);
+  const c2 = document.createElement('canvas'); c2.width = c2.height = S; drawFace(c2.getContext('2d'), w, S, true);
+  ctx.save(); ctx.shadowColor = '#000'; ctx.shadowBlur = 12; ctx.drawImage(c2, (W - S) / 2, (H - S) / 2); ctx.restore();
+  ctx.fillStyle = w.metalCss; ctx.fillRect(W / 2 + S / 2 - 2, H / 2 - 7, 9, 14);
+}
+
+// ================= render döngüsü =================
+let last = performance.now(), watchTick = 0;
+function frame(now) {
+  const dt = Math.min(50, now - last); last = now;
+  updateTweens(dt);
+  if (watch) {
+    const d = new Date(), s = d.getSeconds() + d.getMilliseconds() / 1000, m = d.getMinutes() + s / 60, h = d.getHours() % 12 + m / 60;
+    watch.s.rotation.y = -s / 60 * Math.PI * 2; watch.m.rotation.y = -m / 60 * Math.PI * 2; watch.h.rotation.y = -h / 12 * Math.PI * 2;
+  }
+  if (G.mode === 'game') {
+    smx += (mx - smx) * 0.06; smy += (my - smy) * 0.06;
+    G.leanK += ((G.lean ? 1 : 0) - G.leanK) * Math.min(1, dt / 160);
+    const lk = G.leanK * G.leanK * (3 - 2 * G.leanK), free = 1 - lk * 0.6;
+    camera.position.copy(CAM).lerp(CAM_LEAN, lk); camera.position.x += smx * 0.03 * free;
+    const tgt = CAM_T.clone().lerp(LEAN_T, lk); tgt.x += smx * 0.45 * free; tgt.y -= smy * 0.18 * free;
+    if (G.look) tgt.lerp(LLOOK.pos, 0.55);
+    animateAvatars(now / 1000, dt);
+    if (RA.index) RA.index.rotation.x = -0.2 + (G.humanResolve ? Math.max(0, Math.sin(now / 130)) * 0.45 : 0);
+    camera.lookAt(tgt);
+  } else {
+    const t = now / 1000 * 0.08;
+    camera.position.set(Math.sin(t) * 2.8, 1.7, Math.cos(t) * 2.8); camera.lookAt(0, 0.8, 0);
+  }
+  positionLabels();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+backColor = CASINOS[0].theme.back; buildRoom(CASINOS[0]);
+LA.arm.visible = RA.arm.visible = false;
+applyStaticI18n();
+$('#loading').remove();
+showLobby();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
